@@ -1,6 +1,6 @@
 import { imageReferences, localImagePath } from './markdown-assets';
 import { syntaxTree } from '@codemirror/language';
-import { EditorState, StateEffect, type EditorSelection, type Range, type StateCommand } from '@codemirror/state';
+import { EditorState, StateEffect, type EditorSelection, type Range, type StateCommand, type Text } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
 import type { SyntaxNodeRef } from '@lezer/common';
 import 'katex/dist/katex.min.css';
@@ -12,6 +12,34 @@ const inlineMarkerNames = new Set(['EmphasisMark', 'StrikethroughMark', 'CodeMar
 const inlineSyntaxNames = new Set(['StrongEmphasis', 'Emphasis', 'Strikethrough', 'InlineCode', 'Link']);
 const inlineMathPattern = /(?<!\\)(?<!\$)\$([^\n$]+?)\$(?!\$)/g;
 export const refreshLivePreview = StateEffect.define<void>();
+
+let cachedKatex: typeof import('katex').default | null = null;
+let katexPromise: Promise<typeof import('katex').default> | null = null;
+function loadKatex(): Promise<typeof import('katex').default> {
+  if (cachedKatex) return Promise.resolve(cachedKatex);
+  if (!katexPromise) {
+    katexPromise = import('katex').then(module => {
+      cachedKatex = module.default;
+      return module.default;
+    });
+  }
+  return katexPromise;
+}
+
+const referenceCache = new WeakMap<Text, ReturnType<typeof imageReferences>>();
+function cachedImageReferences(doc: Text) {
+  let refs = referenceCache.get(doc);
+  if (!refs) {
+    refs = imageReferences(doc.toString());
+    referenceCache.set(doc, refs);
+  }
+  return refs;
+}
+
+function unescapeMarkdownUrl(raw: string): string {
+  const trimmed = raw.startsWith('<') && raw.endsWith('>') ? raw.slice(1, -1) : raw;
+  return trimmed.replace(/\\([!"#$%&'()*+,./:;<=>?@[\\\]^_`{|}~-])/g, '$1');
+}
 
 function tableCellsInLine(state: EditorState, from: number): TableCellRange[] {
   const line = state.doc.lineAt(from);
@@ -387,22 +415,28 @@ class MathWidget extends WidgetType {
 
   eq(other: MathWidget) { return other.source === this.source && other.display === this.display; }
 
+  private renderInto(element: HTMLElement, katex: typeof import('katex').default) {
+    try {
+      element.innerHTML = katex.renderToString(this.source, { displayMode: this.display, throwOnError: false, strict: 'ignore', trust: false, output: 'htmlAndMathml', maxExpand: 1000, maxSize: 20 });
+    } catch {
+      element.textContent = element.title;
+    }
+  }
+
   toDOM() {
     const element = document.createElement(this.display ? 'div' : 'span');
     element.className = this.display ? 'cm-live-math-display' : 'cm-live-math-inline';
     element.title = this.display ? `$$${this.source}$$` : `$${this.source}$`;
     element.setAttribute('aria-label', element.title);
     element.contentEditable = 'false';
-    const source = this.source;
-    const display = this.display;
-    void import('katex').then(({ default: katex }) => {
-      if (!element.isConnected) return;
-      try {
-        element.innerHTML = katex.renderToString(source, { displayMode: display, throwOnError: false, strict: 'ignore', trust: false, output: 'htmlAndMathml', maxExpand: 1000, maxSize: 20 });
-      } catch {
-        element.textContent = element.title;
-      }
-    });
+    if (cachedKatex) {
+      this.renderInto(element, cachedKatex);
+    } else {
+      void loadKatex().then(katex => {
+        if (!element.isConnected) return;
+        this.renderInto(element, katex);
+      });
+    }
     return element;
   }
 
@@ -764,9 +798,11 @@ export function buildLivePreviewDecorations(view: EditorView, imageUrls: Map<str
       }
       if (name === 'Image' && !rangeIsActive(node.from, node.to)) {
         const raw = state.doc.sliceString(node.from, node.to);
-        const reference = (references ||= imageReferences(state.doc.toString())).find(ref => ref.from >= node.from && ref.to <= node.to);
-        if (reference) {
-          const source = reference.destination;
+        const urlNode = node.node.getChild('URL');
+        const source = urlNode
+          ? unescapeMarkdownUrl(state.doc.sliceString(urlNode.from, urlNode.to))
+          : (references ||= cachedImageReferences(state.doc)).find(ref => ref.from >= node.from && ref.to <= node.to)?.destination;
+        if (source) {
           let local: string | null = null;
           try { local = localImagePath(source); } catch { /* Invalid paths stay visible. */ }
           const resolved = /^(?:https?:|data:|markit-asset:)/i.test(source) ? source : documentPath && local ? imageUrls.get(`${documentPath}\0${local}`) : undefined;
@@ -861,6 +897,36 @@ export function buildLivePreviewDecorations(view: EditorView, imageUrls: Map<str
       ranges.push(Decoration.replace({ atomic: true, widget: new MathWidget(display[1].trim(), true) }).range(line.from, line.to));
       continue;
     }
+    if (/^\s*\$\$\s*$/.test(line.text) && !protectedRanges.some(range => range.from < line.to && range.to > line.from)) {
+      let closingLine = -1;
+      const searchLimit = Math.min(state.doc.lines, lineNumber + 80);
+      for (let probe = lineNumber + 1; probe <= searchLimit; probe += 1) {
+        if (/^\s*\$\$\s*$/.test(state.doc.line(probe).text)) {
+          closingLine = probe;
+          break;
+        }
+      }
+      if (closingLine > lineNumber) {
+        const endLine = state.doc.line(closingLine);
+        const blockFrom = line.from;
+        const blockTo = endLine.to;
+        if (!rangeIsActive(blockFrom, blockTo) && !protectedRanges.some(range => range.from < blockTo && range.to > blockFrom)) {
+          const bodyLines: string[] = [];
+          for (let inner = lineNumber + 1; inner < closingLine; inner += 1) bodyLines.push(state.doc.line(inner).text);
+          const formula = bodyLines.join('\n').trim();
+          if (formula) {
+            ranges.push(Decoration.replace({ atomic: true, widget: new MathWidget(formula, true) }).range(line.from, line.to));
+            for (let inner = lineNumber + 1; inner <= closingLine; inner += 1) {
+              const hiddenLine = state.doc.line(inner);
+              hide(hiddenLine.from, hiddenLine.to);
+              ranges.push(Decoration.line({ class: 'cm-live-table-hidden-row' }).range(hiddenLine.from));
+            }
+          }
+        }
+        lineNumber = closingLine;
+        continue;
+      }
+    }
     for (const match of line.text.matchAll(inlineMathPattern)) {
       if (match.index === undefined) continue;
       const from = line.from + match.index;
@@ -911,11 +977,13 @@ export function createLivePreviewExtension(imageUrls: Map<string, string>, docum
       // Keep the projection stable during text clicks and range selection. Revealing
       // syntax moves the clicked text and changes the next mouse/arrow target.
       // Direct clicks on rendered widgets still open their source for editing.
+      const prevSelection = this.activeSelection;
       const pointerSelection = update.transactions.some(transaction => transaction.isUserEvent('select.pointer'));
       if (update.docChanged || (update.selectionSet && update.state.selection.main.empty && (!pointerSelection || this.pointerOnWidget))) {
         this.activeSelection = update.state.selection;
       }
-      if (update.docChanged || update.selectionSet || update.viewportChanged || update.transactions.some(transaction => transaction.effects.some(effect => effect.is(refreshLivePreview)))) {
+      const selectionChanged = !prevSelection.eq(this.activeSelection);
+      if (update.docChanged || selectionChanged || update.viewportChanged || update.transactions.some(transaction => transaction.effects.some(effect => effect.is(refreshLivePreview)))) {
         this.decorations = buildLivePreviewDecorations(update.view, imageUrls, documentPath, this.activeSelection);
         this.atomicRanges = previewAtomicRanges(this.decorations);
       }

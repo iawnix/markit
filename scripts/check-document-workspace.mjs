@@ -16,7 +16,7 @@ export async function checkDocumentWorkspace(browser, url) {
     window.__TAURI_INTERNALS__ = {
       metadata: { currentWindow: { label: 'main' }, currentWebview: { label: 'main' } },
       transformCallback() { return ++nextId; }, unregisterCallback() {},
-      async invoke(command, args = {}) {
+      async invoke(command, args = {}, options = {}) {
         fixture.calls.push({ command, args });
         if (command === 'plugin:event|listen') return ++nextId;
         if (command === 'read_recovery') return [];
@@ -37,7 +37,14 @@ export async function checkDocumentWorkspace(browser, url) {
           if (fixture.deferImport) await new Promise(resolve => { fixture.finishImport = resolve; });
           return [`${args.folder}/image.png`];
         }
-        if (command === 'export_html' || command === 'export_zip') { fixture.exports.push({ command, ...args }); return; }
+        if (command === 'export_html') { fixture.exports.push({ command, ...args }); return; }
+        if (command === 'export_zip') {
+          const bytes = args instanceof Uint8Array ? [...args] : args.bytes;
+          const headerPath = options?.headers instanceof Headers ? options.headers.get('x-markit-path') : options?.headers?.['x-markit-path'];
+          const path = headerPath ? decodeURIComponent(headerPath) : args.path;
+          fixture.exports.push({ command, path, bytes });
+          return;
+        }
         if (command === 'list_directory') {
           if (args.path === '/project') return [{ name: 'docs', path: '/project/docs', directory: true }, { name: 'assets', path: '/project/assets', directory: true }, { name: 'README.md', path: '/project/README.md', directory: false }];
           if (args.path === '/project/docs') return [{ name: 'note.md', path: '/project/docs/note.md', directory: false }];
@@ -56,7 +63,7 @@ export async function checkDocumentWorkspace(browser, url) {
     await page.locator('.document-tab.active').filter({ hasText: path.split('/').at(-1) }).waitFor();
   };
   const dialog = value => page.evaluate(value => window.workspaceTest.dialogs.push(value), value);
-  const menu = async name => { await page.locator('.menu-trigger').click(); await page.locator('.command-menu').getByRole('button', { name, exact: true }).click(); };
+  const menu = async (name, group) => { await page.locator('.menu-trigger').click(); if (group) await page.getByRole('menuitem', { name: group, exact: true }).click(); await page.getByRole('menuitem', { name, exact: true }).click(); };
   const edit = async text => {
     await page.locator('.status-mode-option[aria-label="Source"]').click();
     await page.locator('.cm-content').click();
@@ -134,12 +141,12 @@ export async function checkDocumentWorkspace(browser, url) {
     assert.equal(copy.path, '/copy/副本.md');
 
     await dialog('/export/document.html');
-    await menu('Export HTML');
+    await menu('HTML page…', 'Export');
     await page.waitForFunction(() => window.workspaceTest.exports.some(item => item.command === 'export_html'));
     const html = await page.evaluate(() => window.workspaceTest.exports.find(item => item.command === 'export_html').html);
     assert.match(html, /src="data:image\/png;base64,/);
     await dialog('/export/document.zip');
-    await menu('Export ZIP bundle');
+    await menu('Markdown and images (ZIP)…', 'Export');
     await page.waitForFunction(() => window.workspaceTest.exports.some(item => item.command === 'export_zip'));
     const bytes = await page.evaluate(() => window.workspaceTest.exports.find(item => item.command === 'export_zip').bytes);
     const files = unzipSync(new Uint8Array(bytes));

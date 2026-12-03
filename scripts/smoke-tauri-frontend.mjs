@@ -1,5 +1,6 @@
 import { checkEditorClipboard } from './check-editor-clipboard.mjs';
 import { checkPreviewStatistics } from './check-preview-statistics.mjs';
+import { checkCommandMenu } from './check-command-menu.mjs';
 import { checkDocumentWorkspace } from './check-document-workspace.mjs';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -45,12 +46,14 @@ try {
   browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : {}) });
   await checkPreviewStatistics(browser, url);
   checks.push('heading preview spacing, editable source and live Chinese/English word counts');
+  await checkEditorClipboard(browser, url);
+  checks.push('preview plain/HTML/Markdown clipboard, mouse selection, source fidelity, internal paste, cut/undo and persisted copy preference');
+  await checkCommandMenu(browser, url);
+  checks.push('compact command menu, keyboard submenus, document availability, checked view states and viewport bounds');
   await checkDocumentWorkspace(browser, url);
   checks.push('standalone/project navigation, image insertion, asynchronous tabs, save as and portable exports');
   await checkWindowClose(browser, url);
   checks.push('window close lifecycle with runtime permissions: clean, dirty, cancel, discard, save all and failures');
-  await checkEditorClipboard(browser, url);
-  checks.push('preview plain/HTML/Markdown clipboard, mouse selection, source fidelity, internal paste, cut/undo and persisted copy preference');
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await page.addInitScript(() => {
     window.openedExternalUrls = [];
@@ -62,7 +65,7 @@ try {
 
   await page.locator('.empty-state').waitFor();
   await page.locator('.menu-trigger').click();
-  await page.getByRole('button', { name: '关于 Markit' }).click();
+  await page.getByRole('menuitem', { name: '关于 Markit' }).click();
   await page.locator('[data-testid="about-dialog"]').getByText(/^v\d+\.\d+\.\d+$/).waitFor();
   await page.locator('[data-testid="about-dialog"]').getByRole('button', { name: 'Close' }).click();
   checks.push('about page and application version');
@@ -365,7 +368,7 @@ try {
   checks.push('dirty document close confirmation');
 
   await page.locator('.menu-trigger').click();
-  await page.getByRole('button', { name: '设置', exact: true }).click();
+  await page.getByRole('menuitem', { name: '设置…', exact: true }).click();
   const readingWidth = page.getByRole('slider', { name: '阅读宽度' });
   if (await readingWidth.getAttribute('value') !== '1120') throw new Error('The default reading width should be 1120px.');
   await readingWidth.focus();

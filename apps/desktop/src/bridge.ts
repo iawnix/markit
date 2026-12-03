@@ -1,6 +1,7 @@
 import { assetFolder, encodeImagePath } from './document-paths';
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { openUrl } from '@tauri-apps/plugin-opener';
+import { extractHeadings } from '../../../packages/markdown/src/index';
 import type { DirectoryEntry, DocumentSnapshot, FileRevision, ImageInput, OutlineEntry, RecoveryDocument } from './contracts';
 
 export const isTauriRuntime = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -33,9 +34,9 @@ export async function saveDocument(path: string, source: string, expected: FileR
   return invoke<FileRevision>('save_document', { path, source, expected, bom, lineEnding });
 }
 
-export async function fileRevision(path: string): Promise<FileRevision> {
+export async function fileRevision(path: string, expected?: FileRevision | null): Promise<FileRevision> {
   if (!isTauriRuntime) return fallback({ hash: '', size: 0, modifiedMs: 0 });
-  return invoke<FileRevision>('get_file_revision', { path });
+  return invoke<FileRevision>('get_file_revision', { path, expected: expected ?? null });
 }
 
 export async function readRecovery(): Promise<RecoveryDocument[]> {
@@ -79,7 +80,7 @@ export async function exportPng(path: string, bytes: Uint8Array): Promise<void> 
     URL.revokeObjectURL(url);
     return;
   }
-  await invoke('export_png', { path, bytes: [...bytes] });
+  await invoke('export_png', bytes, { headers: { 'x-markit-path': encodeURIComponent(path) } });
 }
 
 export async function registerAsset(documentPath: string, relativePath: string, roots: string[] = []): Promise<string> {
@@ -94,8 +95,7 @@ export async function listDirectory(path: string): Promise<DirectoryEntry[]> {
 }
 
 export async function outline(source: string): Promise<OutlineEntry[]> {
-  if (!isTauriRuntime) return fallback(parseOutline(source));
-  return invoke<OutlineEntry[]>('extract_outline', { source });
+  return fallback(extractHeadings(source));
 }
 
 export async function importImages(documentPath: string, inputs: ImageInput[], folder = assetFolder(documentPath)): Promise<string[]> {
@@ -103,18 +103,14 @@ export async function importImages(documentPath: string, inputs: ImageInput[], f
   return (await invoke<string[]>('import_images', { documentPath, folder, inputs })).map(encodeImagePath);
 }
 
-export async function readPluginPackage(path: string): Promise<number[]> {
+export async function readPluginPackage(path: string): Promise<Uint8Array> {
   if (!isTauriRuntime) throw new Error('Plugin package reading is only available in the desktop build.');
-  return invoke<number[]>('read_plugin_package', { path });
+  const payload = await invoke<ArrayBuffer | Uint8Array | number[]>('read_plugin_package', { path });
+  return payload instanceof Uint8Array ? payload : new Uint8Array(payload);
 }
 
 export function parseOutline(source: string): OutlineEntry[] {
-  const result: OutlineEntry[] = [];
-  for (const match of source.matchAll(/^(#{1,6})[ \t]+(.+?)\s*#*\s*$/gm)) {
-    const text = match[2].replace(/[*_`~]/g, '').trim();
-    result.push({ id: `heading-${result.length}`, text, level: match[1].length, offset: match.index ?? 0 });
-  }
-  return result;
+  return extractHeadings(source);
 }
 
 export interface AssetFile { relativePath: string; bytes: number[] }
@@ -126,7 +122,7 @@ export async function saveDocumentCopy(path: string, source: string, assets: Ass
   return invoke<FileRevision>('save_document_copy', { path, source, assets, expected, bom, lineEnding });
 }
 export async function exportZip(path: string, bytes: Uint8Array): Promise<void> {
-  await invoke('export_zip', { path, bytes: [...bytes] });
+  await invoke('export_zip', bytes, { headers: { 'x-markit-path': encodeURIComponent(path) } });
 }
 export async function openResource(path: string): Promise<void> {
   await invoke('open_resource', { path });

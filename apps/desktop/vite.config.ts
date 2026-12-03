@@ -7,7 +7,16 @@ export default defineConfig({
   build: {
     outDir: '../../dist/desktop',
     emptyOutDir: true,
-    rollupOptions: { output: { manualChunks: { 'editor-semantic': ['prosemirror-model', 'prosemirror-state', 'prosemirror-view', 'prosemirror-markdown'] } } },
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom'],
+          'vendor-codemirror-core': ['@codemirror/state', '@codemirror/view'],
+          'vendor-codemirror-lang': ['@codemirror/language', '@codemirror/commands', '@codemirror/search', '@codemirror/lang-markdown', '@lezer/markdown', '@lezer/highlight'],
+          'vendor-markdown': ['markdown-it', 'markdown-it-footnote'],
+        },
+      },
+    },
   },
   server: { host: '127.0.0.1', port: 5174, strictPort: true, fs: { allow: ['../..'] } },
 });

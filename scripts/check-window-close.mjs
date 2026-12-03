@@ -14,7 +14,7 @@ export async function checkWindowClose(browser, url) {
         const callbacks = new Map();
         const listeners = new Map();
         let nextId = 0;
-        window.closeTest = { destroyed: 0, saved: [], failures: [], closeRequests: 0 };
+        window.closeTest = { destroyed: 0, clearedRecovery: 0, saved: [], failures: [], closeRequests: 0 };
         const revision = { hash: 'saved', size: 5, modifiedMs: 1 };
         const dirty = !['empty', 'saved', 'close-error'].includes(scenario);
         const documents = scenario === 'empty' || scenario === 'close-error' ? [] : Array.from({ length: scenario === 'save' ? 2 : 1 }, (_, index) => ({
@@ -47,6 +47,7 @@ export async function checkWindowClose(browser, url) {
               return;
             }
             if (command === 'read_recovery') return documents;
+            if (command === 'clear_recovery') { window.closeTest.clearedRecovery++; return null; }
             if (command === 'extract_outline' || command === 'list_directory') return [];
             if (command === 'get_file_revision') return revision;
             if (command === 'save_document') {
@@ -79,6 +80,9 @@ export async function checkWindowClose(browser, url) {
       const result = await page.evaluate(() => window.closeTest);
       assert.equal(result.destroyed, closes ? 1 : 0, `${scenario}: window destruction count`);
       assert.equal(result.saved.length, scenario === 'save' ? 2 : 0, `${scenario}: saved documents`);
+      if (scenario === 'save' || scenario === 'discard') {
+        assert.ok(result.clearedRecovery >= 1, `${scenario}: expected clear_recovery before destroying window`);
+      }
       assert.deepEqual(result.failures, [], `${scenario}: missing runtime permission`);
       assert.deepEqual(errors, [], `${scenario}: browser errors`);
     } finally { await page.close(); }

@@ -16,6 +16,8 @@ export interface SourceEditorHandle {
   focus(): void;
   setSelection(position: number): void;
   getSelectionStart(): number;
+  getSelectedText(): string;
+  getOffsetAtTop(clientY: number): number | null;
   insertMarkdown(markdown: string): void;
   copyAsMarkdown(): void;
   captureInsertion(): { insert(text: string): void; cancel(): void };
@@ -23,6 +25,7 @@ export interface SourceEditorHandle {
 
 interface Props {
   documentId: string;
+  openDocumentIds?: string[];
   source: string;
   documentPath: string | null;
   mode: 'source' | 'live';
@@ -56,7 +59,7 @@ function wrapMarkdown(open: string, close: string): StateCommand {
   };
 }
 
-export const CodeMirrorEditor = forwardRef<SourceEditorHandle, Props>(function CodeMirrorEditor({ documentId, documentPath, source, mode, copyMarkdown = false, onCopyError, searchQuery = '', onRequestLink, onChange, onImageFiles, onDocumentChange, assetRoots = [], assetRefresh = 0, onImageError }, ref) {
+export const CodeMirrorEditor = forwardRef<SourceEditorHandle, Props>(function CodeMirrorEditor({ documentId, openDocumentIds, documentPath, source, mode, copyMarkdown = false, onCopyError, searchQuery = '', onRequestLink, onChange, onImageFiles, onDocumentChange, assetRoots = [], assetRefresh = 0, onImageError }, ref) {
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
@@ -70,6 +73,10 @@ export const CodeMirrorEditor = forwardRef<SourceEditorHandle, Props>(function C
   const currentModeRef = useRef<'source' | 'live' | null>(null);
   const currentDocumentPathRef = useRef<string | null>(documentPath);
   const syncingRef = useRef(false);
+  const lastEmittedRef = useRef<{ id: string; source: string } | null>(null);
+  const lastImageErrorRef = useRef(false);
+  const onImageErrorRef = useRef(onImageError);
+  onImageErrorRef.current = onImageError;
   const statesRef = useRef(new Map<string, EditorState>());
   const imageUrlsRef = useRef(new Map<string, string>());
   const imageScopeRef = useRef('');
@@ -94,6 +101,18 @@ export const CodeMirrorEditor = forwardRef<SourceEditorHandle, Props>(function C
       view.focus();
     },
     getSelectionStart() { return viewRef.current?.state.selection.main.head || 0; },
+    getSelectedText() {
+      const view = viewRef.current;
+      if (!view) return '';
+      const { from, to } = view.state.selection.main;
+      return from === to ? '' : view.state.doc.sliceString(from, to);
+    },
+    getOffsetAtTop(clientY) {
+      const view = viewRef.current;
+      if (!view) return null;
+      const relativeY = Math.max(0, clientY - view.documentTop);
+      return view.lineBlockAtHeight(relativeY).from;
+    },
     captureInsertion() {
       const token = crypto.randomUUID();
       pendingInsertions.current.set(token, { id: currentDocumentIdRef.current, position: viewRef.current?.state.selection.main.head || 0 });
@@ -239,7 +258,11 @@ export const CodeMirrorEditor = forwardRef<SourceEditorHandle, Props>(function C
       EditorView.updateListener.of(update => {
         for (const pending of pendingInsertions.current.values()) if (pending.id === currentDocumentIdRef.current) pending.position = update.changes.mapPos(pending.position, 1);
         statesRef.current.set(currentDocumentIdRef.current, update.state);
-        if (update.docChanged && !syncingRef.current) onChangeRef.current(update.state.doc.toString());
+        if (update.docChanged && !syncingRef.current) {
+          const next = update.state.doc.toString();
+          lastEmittedRef.current = { id: currentDocumentIdRef.current, source: next };
+          onChangeRef.current(next);
+        }
       }),
     ];
     const editor = new EditorView({
@@ -257,6 +280,14 @@ export const CodeMirrorEditor = forwardRef<SourceEditorHandle, Props>(function C
     };
   }, []);
 
+  useEffect(() => {
+    if (!openDocumentIds) return;
+    const activeSet = new Set(openDocumentIds);
+    for (const id of statesRef.current.keys()) {
+      if (!activeSet.has(id)) statesRef.current.delete(id);
+    }
+  }, [openDocumentIds]);
+
   useLayoutEffect(() => {
     const editor = viewRef.current;
     if (!editor || !extensionsRef.current) return;
@@ -267,9 +298,11 @@ export const CodeMirrorEditor = forwardRef<SourceEditorHandle, Props>(function C
       const nextState = statesRef.current.get(documentId) || EditorState.create({ doc: source, extensions: extensionsRef.current });
       editor.setState(nextState);
       statesRef.current.set(documentId, nextState);
+      lastEmittedRef.current = null;
       stateChanged = true;
     }
-    if (editor.state.doc.toString() !== source) {
+    const alreadySynced = lastEmittedRef.current?.id === documentId && lastEmittedRef.current.source === source;
+    if (!alreadySynced && editor.state.doc.toString() !== source) {
       syncingRef.current = true;
       editor.dispatch({
         changes: { from: 0, to: editor.state.doc.length, insert: source },
@@ -279,6 +312,7 @@ export const CodeMirrorEditor = forwardRef<SourceEditorHandle, Props>(function C
       syncingRef.current = false;
       statesRef.current.set(documentId, editor.state);
     }
+    lastEmittedRef.current = { id: documentId, source };
     if (stateChanged || currentModeRef.current !== mode || currentDocumentPathRef.current !== documentPath) {
       editor.dispatch({ effects: previewCompartmentRef.current.reconfigure(mode === 'live' ? [
         createLivePreviewExtension(imageUrlsRef.current, documentPath),
@@ -290,12 +324,27 @@ export const CodeMirrorEditor = forwardRef<SourceEditorHandle, Props>(function C
 
   const rootsKey = JSON.stringify(assetRoots);
   useEffect(() => {
+    const reportImageError = (failed: boolean) => {
+      if (lastImageErrorRef.current === failed) return;
+      lastImageErrorRef.current = failed;
+      onImageErrorRef.current?.(failed);
+    };
     let cancelled = false;
-    if (!documentPath) { onImageError?.(false); return; }
+    if (!documentPath) { reportImageError(false); return; }
     const roots: string[] = JSON.parse(rootsKey);
     // A scope change invalidates previews that were authorized by the previous project.
     const scope = `${rootsKey}:${assetRefresh}`;
-    if (imageScopeRef.current !== scope) { imageUrlsRef.current.clear(); imageScopeRef.current = scope; }
+    let urlsChanged = false;
+    if (imageScopeRef.current !== scope) {
+      if (imageUrlsRef.current.size > 0) urlsChanged = true;
+      imageUrlsRef.current.clear();
+      imageScopeRef.current = scope;
+    }
+    if (!source.includes('!')) {
+      if (urlsChanged) viewRef.current?.dispatch({ effects: refreshLivePreview.of(undefined) });
+      reportImageError(false);
+      return;
+    }
     const refs = [...new Set(imageReferences(source).map(ref => ref.destination))];
     void Promise.all(refs.map(async destination => {
       let relative: string | null;
@@ -304,13 +353,16 @@ export const CodeMirrorEditor = forwardRef<SourceEditorHandle, Props>(function C
       try {
         if (imageUrlsRef.current.has(`${documentPath}\0${relative}`)) return false;
         const url = await registerAsset(documentPath, relative, roots);
-        if (!cancelled) imageUrlsRef.current.set(`${documentPath}\0${relative}`, url);
+        if (!cancelled) {
+          imageUrlsRef.current.set(`${documentPath}\0${relative}`, url);
+          urlsChanged = true;
+        }
         return false;
       } catch { return true; }
     })).then(failures => {
       if (cancelled) return;
-      viewRef.current?.dispatch({ effects: refreshLivePreview.of(undefined) });
-      onImageError?.(failures.some(Boolean));
+      if (urlsChanged) viewRef.current?.dispatch({ effects: refreshLivePreview.of(undefined) });
+      reportImageError(failures.some(Boolean));
     });
     return () => { cancelled = true; };
   }, [documentPath, source, rootsKey, assetRefresh]);

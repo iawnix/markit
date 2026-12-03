@@ -35,7 +35,7 @@ export async function checkEditorColors(page) {
   const source = '# 清晰的写作\n\n正文 **重点内容** and `settings.json`.\n\n[参考资料](https://example.com)\n\n> 引用仍然清晰\n\n公式 $x^2$\n\n```ts\n// Reading time\nfunction readingTime(words: number) {\n  const speed = 300;\n  return "约 " + words / speed;\n}\n```\n';
   const setTheme = async theme => {
     await page.locator('.menu-trigger').click();
-    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByRole('menuitem', { name: '设置…', exact: true }).click();
     await page.locator('.settings-row select').selectOption(theme);
     await page.locator('.settings-modal').getByRole('button', { name: 'Close' }).click();
   };
