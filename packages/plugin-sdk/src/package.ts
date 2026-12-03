@@ -4,6 +4,7 @@ import { validateManifest } from './index';
 
 const MAX_PACKAGE_BYTES = 64 * 1024 * 1024;
 const MAX_FILE_BYTES = 16 * 1024 * 1024;
+const MAX_FILES = 500;
 
 export interface MarkitPluginPackage {
   manifest: PluginManifest;
@@ -32,10 +33,45 @@ async function sha256(bytes: Uint8Array): Promise<string> {
 export async function parsePluginPackage(bytes: Uint8Array): Promise<MarkitPluginPackage> {
   if (!bytes.length || bytes.byteLength > MAX_PACKAGE_BYTES) throw new Error('Plugin package exceeds the 64 MiB limit.');
   let archive: Record<string, Uint8Array>;
-  try { archive = unzipSync(bytes); } catch { throw new Error('The plugin package is not a valid ZIP archive.'); }
+  let totalUncompressed = 0;
+  let fileCount = 0;
+  let filterError: string | null = null;
+  try {
+    archive = unzipSync(bytes, {
+      filter(file) {
+        if (filterError) return false;
+        fileCount += 1;
+        if (fileCount > MAX_FILES) {
+          filterError = 'Plugin package contains too many files.';
+          return false;
+        }
+        if (!safePackagePath(file.name)) {
+          filterError = 'Plugin package contains an unsafe path.';
+          return false;
+        }
+        if (file.originalSize > MAX_FILE_BYTES) {
+          filterError = 'A plugin file exceeds the 16 MiB limit.';
+          return false;
+        }
+        totalUncompressed += file.originalSize;
+        if (totalUncompressed > MAX_PACKAGE_BYTES) {
+          filterError = 'Plugin package uncompressed size exceeds the 64 MiB limit.';
+          return false;
+        }
+        return true;
+      },
+    });
+  } catch { throw new Error('The plugin package is not a valid ZIP archive.'); }
+  if (filterError) throw new Error(filterError);
   const paths = Object.keys(archive);
   if (!paths.length || paths.some(path => !safePackagePath(path))) throw new Error('Plugin package contains an unsafe path.');
-  if (paths.some(path => archive[path].byteLength > MAX_FILE_BYTES)) throw new Error('A plugin file exceeds the 16 MiB limit.');
+  let actualTotal = 0;
+  for (const path of paths) {
+    const size = archive[path].byteLength;
+    if (size > MAX_FILE_BYTES) throw new Error('A plugin file exceeds the 16 MiB limit.');
+    actualTotal += size;
+    if (actualTotal > MAX_PACKAGE_BYTES) throw new Error('Plugin package uncompressed size exceeds the 64 MiB limit.');
+  }
   const manifestBytes = archive['manifest.json'];
   if (!manifestBytes) throw new Error('Plugin package is missing manifest.json.');
   let value: unknown;
@@ -50,9 +86,15 @@ export async function parsePluginPackage(bytes: Uint8Array): Promise<MarkitPlugi
     let integrity: unknown;
     try { integrity = JSON.parse(decode(integrityBytes)); } catch { throw new Error('Plugin integrity.json is not valid JSON.'); }
     if (!integrity || typeof integrity !== 'object' || Array.isArray(integrity)) throw new Error('Plugin integrity.json must be an object.');
-    for (const [path, expected] of Object.entries(integrity)) {
+    const entries = Object.entries(integrity);
+    if (!entries.length) throw new Error('Plugin integrity manifest is invalid.');
+    for (const [path, expected] of entries) {
       if (!safePackagePath(path) || !archive[path] || typeof expected !== 'string' || !/^[a-f0-9]{64}$/i.test(expected)) throw new Error('Plugin integrity manifest is invalid.');
       if ((await sha256(archive[path])).toLowerCase() !== expected.toLowerCase()) throw new Error(`Plugin integrity check failed for ${path}.`);
+    }
+    const record = integrity as Record<string, unknown>;
+    if (!Object.prototype.hasOwnProperty.call(record, 'manifest.json') || !Object.prototype.hasOwnProperty.call(record, manifest.entry)) {
+      throw new Error('Plugin integrity manifest must cover manifest.json and the entry file.');
     }
     integrityVerified = true;
   }

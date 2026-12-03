@@ -1,5 +1,5 @@
 import CSL from 'citeproc';
-import { citationLocale, citationStyles } from '../../../src/shared/citation-styles';
+import { citationLocale, citationStyles } from './citation-styles';
 
 const bibliographyMarker = '<!-- markedown:bibliography -->';
 const bibliographyEndMarker = '<!-- /markedown:bibliography -->';
@@ -39,7 +39,7 @@ function cslItem(item: ZoteroItem, key: string): Record<string, unknown> {
   return { id: key, type: 'article-journal', title: data.title || 'Untitled', author: creators, issued: year ? { 'date-parts': [[Number(year)]] } : undefined };
 }
 
-function bibliographyText(engine: { makeBibliography(): [unknown, Array<string>] | undefined }): string {
+function bibliographyText(engine: { makeBibliography(): [unknown, Array<string>] | false | undefined }): string {
   const bibliography = engine.makeBibliography();
   if (!bibliography) return '';
   return bibliography[1].map((entry, index) => `${index + 1}. ${entry.replace(/<[^>]*>/gu, '').replace(/&amp;/gu, '&').replace(/&lt;/gu, '<').replace(/&gt;/gu, '>').trim()}`).join('\n');

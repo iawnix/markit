@@ -36,8 +36,30 @@ markdown.renderer.rules.markit_citation = (tokens, index, _options, env) => {
 export function extractHeadings(source: string): MarkdownHeading[] {
   const headings: MarkdownHeading[] = [];
   let offset = 0;
-  for (const line of source.split(/\n/)) {
-    const match = /^(#{1,6})[ \t]+(.+?)\s*#*\s*$/.exec(line.replace(/\r$/, ''));
+  let fenceChar: '`' | '~' | null = null;
+  let fenceLength = 0;
+  for (const line of source.split('\n')) {
+    const clean = line.endsWith('\r') ? line.slice(0, -1) : line;
+    const fenceOpen = !fenceChar && /^ {0,3}(`{3,}|~{3,})/.exec(clean);
+    if (fenceOpen) {
+      const marker = fenceOpen[1];
+      const info = clean.slice(fenceOpen[0].length);
+      if (marker[0] !== '`' || !info.includes('`')) {
+        fenceChar = marker[0] as '`' | '~';
+        fenceLength = marker.length;
+        offset += line.length + 1;
+        continue;
+      }
+    } else if (fenceChar) {
+      const closeMatch = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(clean);
+      if (closeMatch && closeMatch[1][0] === fenceChar && closeMatch[1].length >= fenceLength) {
+        fenceChar = null;
+        fenceLength = 0;
+      }
+      offset += line.length + 1;
+      continue;
+    }
+    const match = /^ {0,3}(#{1,6})[ \t]+(.+?)\s*#*\s*$/.exec(clean);
     if (match) headings.push({ id: `heading-${headings.length}`, level: match[1].length, text: match[2].replace(/[*_`~]/g, '').trim(), offset });
     offset += line.length + 1;
   }

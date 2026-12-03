@@ -3,15 +3,16 @@ use resources::{export_zip, optional_file_revision, read_image, save_document_co
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, VecDeque},
     fs,
-    io::{Cursor, Write},
+    io::{Cursor, Read, Write},
     path::{Component, Path, PathBuf},
     sync::{Arc, Mutex, RwLock},
     time::UNIX_EPOCH,
 };
 use tauri::{
     http::{header::CONTENT_TYPE, Response, StatusCode},
+    ipc::{InvokeBody, Request, Response as IpcResponse},
     AppHandle, Emitter, Manager, State,
 };
 use uuid::Uuid;
@@ -20,13 +21,123 @@ const MAX_SOURCE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_EXPORT_BYTES: usize = 64 * 1024 * 1024;
 const MAX_IMAGE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_IMAGE_PIXELS: u64 = 256_000_000;
-const MAX_PLUGIN_PACKAGE_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_PLUGIN_PACKAGE_BYTES: usize = 64 * 1024 * 1024;
 const MAX_RECOVERY_BYTES: usize = 64 * 1024 * 1024;
+const MAX_ASSET_TOKENS: usize = 1024;
 
-type AssetStore = Arc<RwLock<HashMap<String, PathBuf>>>;
+#[derive(Default)]
+struct AssetRegistry {
+    by_token: HashMap<String, PathBuf>,
+    by_path: HashMap<PathBuf, String>,
+    order: VecDeque<String>,
+}
+
+impl AssetRegistry {
+    fn register(&mut self, target: PathBuf) -> String {
+        if let Some(existing) = self.by_path.get(&target) {
+            return existing.clone();
+        }
+        while self.by_token.len() >= MAX_ASSET_TOKENS {
+            if let Some(oldest) = self.order.pop_front() {
+                if let Some(removed_path) = self.by_token.remove(&oldest) {
+                    self.by_path.remove(&removed_path);
+                }
+            } else {
+                break;
+            }
+        }
+        let token = Uuid::new_v4().simple().to_string();
+        self.by_path.insert(target.clone(), token.clone());
+        self.by_token.insert(token.clone(), target);
+        self.order.push_back(token.clone());
+        token
+    }
+
+    fn get(&self, token: &str) -> Option<PathBuf> {
+        self.by_token.get(token).cloned()
+    }
+}
+
+type AssetStore = Arc<RwLock<AssetRegistry>>;
 
 #[derive(Default)]
 struct PendingOpenPaths(Mutex<Vec<String>>);
+
+pub(crate) async fn run_blocking<T, F>(task: F) -> Result<T, String>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Result<T, String> + Send + 'static,
+{
+    tauri::async_runtime::spawn_blocking(task)
+        .await
+        .map_err(|error| error.to_string())?
+}
+
+pub(crate) fn read_limited(
+    path: &Path,
+    max_bytes: usize,
+    limit_error: &str,
+) -> Result<Vec<u8>, String> {
+    let metadata = fs::metadata(path).map_err(|error| error.to_string())?;
+    if metadata.len() > max_bytes as u64 {
+        return Err(limit_error.into());
+    }
+    let file = fs::File::open(path).map_err(|error| error.to_string())?;
+    let mut bytes = Vec::with_capacity(metadata.len().min(max_bytes as u64) as usize);
+    file.take(max_bytes as u64 + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|error| error.to_string())?;
+    if bytes.len() > max_bytes {
+        return Err(limit_error.into());
+    }
+    Ok(bytes)
+}
+
+pub(crate) fn percent_decode(input: &str) -> Result<String, String> {
+    let raw = input.as_bytes();
+    let mut decoded = Vec::with_capacity(raw.len());
+    let mut index = 0;
+    while index < raw.len() {
+        if raw[index] == b'%' {
+            if index + 2 >= raw.len() {
+                return Err("Invalid percent-encoded path".into());
+            }
+            let hex = std::str::from_utf8(&raw[index + 1..index + 3])
+                .map_err(|_| "Invalid percent-encoded path".to_string())?;
+            let value = u8::from_str_radix(hex, 16)
+                .map_err(|_| "Invalid percent-encoded path".to_string())?;
+            decoded.push(value);
+            index += 3;
+        } else {
+            decoded.push(raw[index]);
+            index += 1;
+        }
+    }
+    String::from_utf8(decoded).map_err(|_| "Path header is not valid UTF-8".into())
+}
+
+pub(crate) fn extract_binary_request(request: Request<'_>) -> Result<(String, Vec<u8>), String> {
+    match request.body() {
+        InvokeBody::Raw(bytes) => {
+            let encoded = request
+                .headers()
+                .get("x-markit-path")
+                .and_then(|value| value.to_str().ok())
+                .ok_or_else(|| "Missing destination path header".to_string())?;
+            Ok((percent_decode(encoded)?, bytes.clone()))
+        }
+        InvokeBody::Json(value) => {
+            #[derive(Deserialize)]
+            struct Payload {
+                path: String,
+                bytes: Vec<u8>,
+            }
+            let payload: Payload =
+                serde_json::from_value(value.clone()).map_err(|error| error.to_string())?;
+            Ok((payload.path, payload.bytes))
+        }
+    }
+}
 
 fn queue_open_paths(app: &AppHandle, paths: impl Iterator<Item = PathBuf>) {
     let state = app.state::<PendingOpenPaths>();
@@ -104,40 +215,48 @@ fn recovery_path(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 #[tauri::command]
-fn read_recovery(app: AppHandle) -> Result<Vec<DocumentSnapshot>, String> {
+async fn read_recovery(app: AppHandle) -> Result<Vec<DocumentSnapshot>, String> {
     let path = recovery_path(&app)?;
-    let bytes = match fs::read(path) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(error.to_string()),
-    };
-    if bytes.len() > MAX_RECOVERY_BYTES {
-        return Err("Recovery data exceeds the 64 MiB limit".into());
-    }
-    serde_json::from_slice(&bytes).map_err(|error| error.to_string())
+    run_blocking(move || {
+        let bytes = match read_limited(
+            &path,
+            MAX_RECOVERY_BYTES,
+            "Recovery data exceeds the 64 MiB limit",
+        ) {
+            Ok(bytes) => bytes,
+            Err(_) if !path.exists() => return Ok(Vec::new()),
+            Err(error) => return Err(error),
+        };
+        serde_json::from_slice(&bytes).map_err(|error| error.to_string())
+    })
+    .await
 }
 
 #[tauri::command]
-fn write_recovery(app: AppHandle, documents: Vec<DocumentSnapshot>) -> Result<(), String> {
+async fn write_recovery(app: AppHandle, documents: Vec<DocumentSnapshot>) -> Result<(), String> {
     if documents.len() > 100 {
         return Err("Recovery data contains too many documents".into());
     }
-    let bytes = serde_json::to_vec(&documents).map_err(|error| error.to_string())?;
-    if bytes.len() > MAX_RECOVERY_BYTES {
-        return Err("Recovery data exceeds the 64 MiB limit".into());
-    }
     let path = recovery_path(&app)?;
-    write_atomic(&path, &bytes)
+    run_blocking(move || {
+        let bytes = serde_json::to_vec(&documents).map_err(|error| error.to_string())?;
+        if bytes.len() > MAX_RECOVERY_BYTES {
+            return Err("Recovery data exceeds the 64 MiB limit".into());
+        }
+        write_atomic(&path, &bytes)
+    })
+    .await
 }
 
 #[tauri::command]
-fn clear_recovery(app: AppHandle) -> Result<(), String> {
+async fn clear_recovery(app: AppHandle) -> Result<(), String> {
     let path = recovery_path(&app)?;
-    match fs::remove_file(path) {
+    run_blocking(move || match fs::remove_file(path) {
         Ok(()) => Ok(()),
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(error) => Err(error.to_string()),
-    }
+    })
+    .await
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -191,12 +310,35 @@ fn asset_directory(document: &Path, folder: &str) -> Result<PathBuf, String> {
     let parent = document.parent().ok_or("Document has no parent folder")?;
     let canonical_parent = fs::canonicalize(parent).map_err(|error| error.to_string())?;
     let target = parent.join(relative);
+    // Validate the deepest existing ancestor before creating any directories so a
+    // symlink pointing outside the document folder cannot be traversed by create_dir_all.
+    let mut existing = target.as_path();
+    while !existing.exists() {
+        existing = existing
+            .parent()
+            .ok_or("Image folder cannot escape the document directory")?;
+    }
+    let canonical_existing = fs::canonicalize(existing).map_err(|error| error.to_string())?;
+    if !canonical_existing.starts_with(&canonical_parent) {
+        return Err("Image folder cannot escape the document directory".into());
+    }
     fs::create_dir_all(&target).map_err(|error| error.to_string())?;
     let canonical_target = fs::canonicalize(&target).map_err(|error| error.to_string())?;
     if !canonical_target.starts_with(&canonical_parent) {
         return Err("Image folder cannot escape the document directory".into());
     }
     Ok(canonical_target)
+}
+
+pub(crate) fn is_supported_image_extension(path: &Path) -> bool {
+    matches!(
+        path.extension()
+            .and_then(|extension| extension.to_str())
+            .unwrap_or_default()
+            .to_ascii_lowercase()
+            .as_str(),
+        "png" | "jpg" | "jpeg" | "gif" | "webp" | "tif" | "tiff" | "avif"
+    )
 }
 
 fn asset_content_type(path: &Path) -> &'static str {
@@ -217,20 +359,23 @@ fn asset_content_type(path: &Path) -> &'static str {
     }
 }
 
-fn revision(path: &Path, bytes: &[u8]) -> Result<FileRevision, String> {
-    let metadata = fs::metadata(path).map_err(|error| error.to_string())?;
-    let modified_ms = metadata
+fn modified_millis(metadata: &fs::Metadata) -> u64 {
+    metadata
         .modified()
         .ok()
         .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
         .map(|duration| duration.as_millis() as u64)
-        .unwrap_or(0);
+        .unwrap_or(0)
+}
+
+fn revision(path: &Path, bytes: &[u8]) -> Result<FileRevision, String> {
+    let metadata = fs::metadata(path).map_err(|error| error.to_string())?;
     let mut hasher = Sha256::new();
     hasher.update(bytes);
     Ok(FileRevision {
         hash: format!("{:x}", hasher.finalize()),
         size: bytes.len() as u64,
-        modified_ms,
+        modified_ms: modified_millis(&metadata),
     })
 }
 
@@ -256,13 +401,13 @@ fn detect_line_ending(bytes: &[u8]) -> &'static str {
     }
 }
 
-#[tauri::command]
-fn read_document(path: String) -> Result<DocumentSnapshot, String> {
+pub(crate) fn read_document_sync(path: String) -> Result<DocumentSnapshot, String> {
     let path = validate_local_path(&path)?;
-    let bytes = fs::read(&path).map_err(|error| error.to_string())?;
-    if bytes.len() > MAX_SOURCE_BYTES {
-        return Err("Document is too large for the live editor".into());
-    }
+    let bytes = read_limited(
+        &path,
+        MAX_SOURCE_BYTES,
+        "Document is too large for the live editor",
+    )?;
     let (source, bom) = decode_source(&bytes)?;
     let title = path
         .file_name()
@@ -286,7 +431,11 @@ fn read_document(path: String) -> Result<DocumentSnapshot, String> {
 }
 
 #[tauri::command]
-fn save_document(
+async fn read_document(path: String) -> Result<DocumentSnapshot, String> {
+    run_blocking(move || read_document_sync(path)).await
+}
+
+pub(crate) fn save_document_sync(
     path: String,
     source: String,
     expected: Option<FileRevision>,
@@ -294,16 +443,11 @@ fn save_document(
     line_ending: String,
 ) -> Result<FileRevision, String> {
     let path = validate_local_path(&path)?;
-    let existed = path.exists();
-    let current = match fs::read(&path) {
-        Ok(bytes) => bytes,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(),
-        Err(error) => return Err(error.to_string()),
-    };
     if let Some(expected) = expected {
-        if !existed {
+        if !path.exists() {
             return Err("The file was removed before saving.".into());
         }
+        let current = read_limited(&path, MAX_SOURCE_BYTES, "Document is too large to save")?;
         let actual = revision(&path, &current)?;
         if actual.hash != expected.hash || actual.size != expected.size {
             return Err("The file changed on disk. Reload it before saving.".into());
@@ -320,30 +464,46 @@ fn save_document(
     if bytes.len() > MAX_SOURCE_BYTES {
         return Err("Document is too large to save".into());
     }
-    let temporary = path.with_file_name(format!(
-        ".{}.{}.tmp",
-        path.file_name()
-            .and_then(|name| name.to_str())
-            .unwrap_or("markit"),
-        Uuid::new_v4()
-    ));
-    {
-        let mut file = fs::File::create(&temporary).map_err(|error| error.to_string())?;
-        file.write_all(&bytes).map_err(|error| error.to_string())?;
-        file.sync_all().map_err(|error| error.to_string())?;
-    }
-    fs::rename(&temporary, &path).map_err(|error| {
-        let _ = fs::remove_file(&temporary);
-        error.to_string()
-    })?;
+    write_atomic(&path, &bytes)?;
     revision(&path, &bytes)
 }
 
 #[tauri::command]
-fn get_file_revision(path: String) -> Result<FileRevision, String> {
+async fn save_document(
+    path: String,
+    source: String,
+    expected: Option<FileRevision>,
+    bom: bool,
+    line_ending: String,
+) -> Result<FileRevision, String> {
+    run_blocking(move || save_document_sync(path, source, expected, bom, line_ending)).await
+}
+
+pub(crate) fn get_file_revision_sync(
+    path: String,
+    expected: Option<FileRevision>,
+) -> Result<FileRevision, String> {
     let path = validate_local_path(&path)?;
-    let bytes = fs::read(&path).map_err(|error| error.to_string())?;
+    if let Some(expected) = expected {
+        let metadata = fs::metadata(&path).map_err(|error| error.to_string())?;
+        if metadata.len() == expected.size && modified_millis(&metadata) == expected.modified_ms {
+            return Ok(expected);
+        }
+    }
+    let bytes = read_limited(
+        &path,
+        MAX_SOURCE_BYTES,
+        "Document is too large for the live editor",
+    )?;
     revision(&path, &bytes)
+}
+
+#[tauri::command]
+async fn get_file_revision(
+    path: String,
+    expected: Option<FileRevision>,
+) -> Result<FileRevision, String> {
+    run_blocking(move || get_file_revision_sync(path, expected)).await
 }
 
 fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
@@ -355,9 +515,11 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
         Uuid::new_v4()
     ));
     let result = (|| {
-        let mut file = fs::File::create(&temporary).map_err(|error| error.to_string())?;
-        file.write_all(bytes).map_err(|error| error.to_string())?;
-        file.sync_all().map_err(|error| error.to_string())?;
+        {
+            let mut file = fs::File::create(&temporary).map_err(|error| error.to_string())?;
+            file.write_all(bytes).map_err(|error| error.to_string())?;
+            file.sync_all().map_err(|error| error.to_string())?;
+        }
         fs::rename(&temporary, path).map_err(|error| error.to_string())
     })();
     if result.is_err() {
@@ -366,8 +528,7 @@ fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
     result
 }
 
-#[tauri::command]
-fn export_html(path: String, html: String) -> Result<(), String> {
+pub(crate) fn export_html_sync(path: String, html: String) -> Result<(), String> {
     let path = validate_local_path(&path)?;
     let extension = path
         .extension()
@@ -388,14 +549,16 @@ fn export_html(path: String, html: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn export_png(path: String, bytes: Vec<u8>) -> Result<(), String> {
+async fn export_html(path: String, html: String) -> Result<(), String> {
+    run_blocking(move || export_html_sync(path, html)).await
+}
+
+pub(crate) fn export_png_sync(path: String, bytes: Vec<u8>) -> Result<(), String> {
     let path = validate_local_path(&path)?;
-    if path
+    if !path
         .extension()
         .and_then(|value| value.to_str())
-        .unwrap_or_default()
-        .to_ascii_lowercase()
-        != "png"
+        .is_some_and(|value| value.eq_ignore_ascii_case("png"))
     {
         return Err("PNG exports must use a .png filename".into());
     }
@@ -421,61 +584,108 @@ fn export_png(path: String, bytes: Vec<u8>) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn register_asset(
+async fn export_png(request: Request<'_>) -> Result<(), String> {
+    let (path, bytes) = extract_binary_request(request)?;
+    run_blocking(move || export_png_sync(path, bytes)).await
+}
+
+#[tauri::command]
+async fn register_asset(
     document_path: String,
     relative_path: String,
     assets: State<'_, AssetStore>,
     roots: Option<Vec<String>>,
 ) -> Result<String, String> {
-    let document = validate_local_path(&document_path)?;
-    let target = resources::resolve_asset(&document, &relative_path, &roots.unwrap_or_default())?;
-    let token = Uuid::new_v4().simple().to_string();
-    let mut store = assets
-        .write()
-        .map_err(|_| "Image registry is unavailable".to_string())?;
-    if store.len() >= 1024 {
-        store.clear();
-    }
-    store.insert(token.clone(), target);
-    Ok(format!("markit-asset://localhost/{}", token))
+    let store_handle = Arc::clone(assets.inner());
+    let roots = roots.unwrap_or_default();
+    run_blocking(move || {
+        let document = validate_local_path(&document_path)?;
+        let target = resources::resolve_asset(&document, &relative_path, &roots)?;
+        let mut store = store_handle
+            .write()
+            .map_err(|_| "Image registry is unavailable".to_string())?;
+        let token = store.register(target);
+        Ok(format!("markit-asset://localhost/{}", token))
+    })
+    .await
 }
 
 #[tauri::command]
-fn list_directory(path: String) -> Result<Vec<DirectoryEntry>, String> {
-    let path = validate_local_path(&path)?;
-    let mut entries = fs::read_dir(&path)
-        .map_err(|error| error.to_string())?
-        .filter_map(Result::ok)
-        .filter_map(|entry| {
-            let metadata = entry.metadata().ok()?;
-            let name = entry.file_name().to_string_lossy().into_owned();
-            if name.starts_with('.') || (metadata.is_dir() && entry.file_type().ok()?.is_symlink())
-            {
-                return None;
-            }
-            Some(DirectoryEntry {
-                name,
-                path: entry.path().to_string_lossy().into_owned(),
-                directory: metadata.is_dir(),
+async fn list_directory(path: String) -> Result<Vec<DirectoryEntry>, String> {
+    run_blocking(move || {
+        let path = validate_local_path(&path)?;
+        let mut entries = fs::read_dir(&path)
+            .map_err(|error| error.to_string())?
+            .filter_map(Result::ok)
+            .filter_map(|entry| {
+                let metadata = entry.metadata().ok()?;
+                let name = entry.file_name().to_string_lossy().into_owned();
+                if name.starts_with('.')
+                    || (metadata.is_dir() && entry.file_type().ok()?.is_symlink())
+                {
+                    return None;
+                }
+                Some(DirectoryEntry {
+                    name,
+                    path: entry.path().to_string_lossy().into_owned(),
+                    directory: metadata.is_dir(),
+                })
             })
-        })
-        .collect::<Vec<_>>();
-    entries.sort_by_key(|entry| (!entry.directory, entry.name.to_lowercase()));
-    Ok(entries)
+            .collect::<Vec<_>>();
+        entries.sort_by_key(|entry| (!entry.directory, entry.name.to_lowercase()));
+        Ok(entries)
+    })
+    .await
 }
 
 #[tauri::command]
 fn extract_outline(source: String) -> Vec<OutlineEntry> {
     let mut offset = 0usize;
     let mut result = Vec::new();
+    let mut fence_char: Option<char> = None;
+    let mut fence_len = 0usize;
     for line in source.split_inclusive('\n') {
         let trimmed = line.trim_end_matches(['\r', '\n']);
-        let level = trimmed
+        let leading_spaces = trimmed.bytes().take_while(|byte| *byte == b' ').count();
+        if leading_spaces <= 3 {
+            let rest = &trimmed[leading_spaces..];
+            if let Some(active_char) = fence_char {
+                let marker_len = rest.chars().take_while(|c| *c == active_char).count();
+                if marker_len >= fence_len
+                    && rest[marker_len..].bytes().all(|b| b == b' ' || b == b'\t')
+                {
+                    fence_char = None;
+                    fence_len = 0;
+                }
+                offset += line.encode_utf16().count();
+                continue;
+            }
+            if rest.starts_with("```") || rest.starts_with("~~~") {
+                let ch = rest.chars().next().unwrap();
+                let marker_len = rest.chars().take_while(|c| *c == ch).count();
+                let info = &rest[marker_len..];
+                if ch != '`' || !info.contains('`') {
+                    fence_char = Some(ch);
+                    fence_len = marker_len;
+                    offset += line.encode_utf16().count();
+                    continue;
+                }
+            }
+        } else if fence_char.is_some() {
+            offset += line.encode_utf16().count();
+            continue;
+        }
+        let body = if leading_spaces <= 3 {
+            &trimmed[leading_spaces..]
+        } else {
+            trimmed
+        };
+        let level = body
             .chars()
             .take_while(|character| *character == '#')
             .count();
-        if (1..=6).contains(&level) && trimmed.chars().nth(level) == Some(' ') {
-            let text = trimmed[level + 1..]
+        if (1..=6).contains(&level) && matches!(body.chars().nth(level), Some(' ') | Some('\t')) {
+            let text = body[level + 1..]
                 .trim()
                 .trim_end_matches('#')
                 .trim()
@@ -493,8 +703,7 @@ fn extract_outline(source: String) -> Vec<OutlineEntry> {
     result
 }
 
-#[tauri::command]
-fn validate_image(bytes: Vec<u8>) -> Result<(u32, u32, String), String> {
+pub(crate) fn validate_image_sync(bytes: Vec<u8>) -> Result<(u32, u32, String), String> {
     if bytes.is_empty() || bytes.len() > MAX_IMAGE_BYTES {
         return Err("Image exceeds the 64 MiB limit".into());
     }
@@ -511,7 +720,11 @@ fn validate_image(bytes: Vec<u8>) -> Result<(u32, u32, String), String> {
 }
 
 #[tauri::command]
-fn import_images(
+async fn validate_image(bytes: Vec<u8>) -> Result<(u32, u32, String), String> {
+    run_blocking(move || validate_image_sync(bytes)).await
+}
+
+pub(crate) fn import_images_sync(
     document_path: String,
     folder: String,
     inputs: Vec<ImageInput>,
@@ -521,21 +734,34 @@ fn import_images(
 }
 
 #[tauri::command]
-fn read_plugin_package(path: String) -> Result<Vec<u8>, String> {
-    let path = validate_local_path(&path)?;
-    if path
-        .extension()
-        .and_then(|value| value.to_str())
-        .map(|value| value.eq_ignore_ascii_case("markit-plugin"))
-        != Some(true)
-    {
-        return Err("Select a .markit-plugin package".into());
-    }
-    let metadata = fs::metadata(&path).map_err(|error| error.to_string())?;
-    if metadata.len() > MAX_PLUGIN_PACKAGE_BYTES {
-        return Err("Plugin package exceeds the 64 MiB limit".into());
-    }
-    fs::read(&path).map_err(|error| error.to_string())
+async fn import_images(
+    document_path: String,
+    folder: String,
+    inputs: Vec<ImageInput>,
+) -> Result<Vec<String>, String> {
+    run_blocking(move || import_images_sync(document_path, folder, inputs)).await
+}
+
+#[tauri::command]
+async fn read_plugin_package(path: String) -> Result<IpcResponse, String> {
+    let bytes = run_blocking(move || {
+        let path = validate_local_path(&path)?;
+        if path
+            .extension()
+            .and_then(|value| value.to_str())
+            .map(|value| value.eq_ignore_ascii_case("markit-plugin"))
+            != Some(true)
+        {
+            return Err("Select a .markit-plugin package".into());
+        }
+        read_limited(
+            &path,
+            MAX_PLUGIN_PACKAGE_BYTES,
+            "Plugin package exceeds the 64 MiB limit",
+        )
+    })
+    .await?;
+    Ok(IpcResponse::new(bytes))
 }
 
 #[tauri::command]
@@ -548,7 +774,7 @@ fn open_resource(app: AppHandle, path: String) -> Result<(), String> {
 }
 
 pub fn run() {
-    let assets: AssetStore = Arc::new(RwLock::new(HashMap::new()));
+    let assets: AssetStore = Arc::new(RwLock::new(AssetRegistry::default()));
     let protocol_assets = Arc::clone(&assets);
     tauri::Builder::default()
         .manage(assets)
@@ -558,14 +784,14 @@ pub fn run() {
             let path = protocol_assets
                 .read()
                 .ok()
-                .and_then(|store| store.get(token).cloned());
+                .and_then(|store| store.get(token));
             let Some(path) = path else {
                 return Response::builder()
                     .status(StatusCode::NOT_FOUND)
                     .body(Vec::new())
                     .unwrap();
             };
-            match fs::read(&path) {
+            match read_limited(&path, MAX_IMAGE_BYTES, "Image exceeds 64 MiB") {
                 Ok(bytes) => Response::builder()
                     .header(CONTENT_TYPE, asset_content_type(&path))
                     .body(bytes)
@@ -664,7 +890,7 @@ mod tests {
     fn saves_with_bom_and_crlf_and_detects_external_changes() {
         let directory = temporary_directory("save");
         let path = directory.join("note.md");
-        let first = save_document(
+        let first = save_document_sync(
             path.to_string_lossy().into_owned(),
             "# Title\n\nText\n".into(),
             None,
@@ -676,12 +902,25 @@ mod tests {
             fs::read(&path).unwrap(),
             b"\xef\xbb\xbf# Title\r\n\r\nText\r\n"
         );
-        let snapshot = read_document(path.to_string_lossy().into_owned()).unwrap();
+        let snapshot = read_document_sync(path.to_string_lossy().into_owned()).unwrap();
         assert_eq!(snapshot.source, "# Title\n\nText\n");
         assert_eq!(snapshot.line_ending, "CRLF");
         assert_eq!(snapshot.revision.as_ref().unwrap().hash, first.hash);
+        let unchanged = get_file_revision_sync(
+            path.to_string_lossy().into_owned(),
+            snapshot.revision.clone(),
+        )
+        .unwrap();
+        assert_eq!(unchanged.hash, first.hash);
+        assert_eq!(unchanged.size, first.size);
         fs::write(&path, b"changed outside Markit\n").unwrap();
-        let result = save_document(
+        let changed = get_file_revision_sync(
+            path.to_string_lossy().into_owned(),
+            snapshot.revision.clone(),
+        )
+        .unwrap();
+        assert_ne!(changed.hash, first.hash);
+        let result = save_document_sync(
             path.to_string_lossy().into_owned(),
             "new\n".into(),
             snapshot.revision,
@@ -693,13 +932,34 @@ mod tests {
     }
 
     #[test]
-    fn outline_offsets_count_utf16_code_units() {
-        let source = "# 中文\n\n## 第二节\n";
+    fn outline_offsets_count_utf16_code_units_and_ignore_fenced_code() {
+        let source = "# 中文\n\n```python\n# not a heading\n```\n\n## 第二节\n";
         let entries = extract_outline(source.into());
         assert_eq!(entries.len(), 2);
         assert_eq!(entries[0].offset, 0);
-        assert_eq!(entries[1].offset, "# 中文\n\n".encode_utf16().count());
+        assert_eq!(
+            entries[1].offset,
+            "# 中文\n\n```python\n# not a heading\n```\n\n"
+                .encode_utf16()
+                .count()
+        );
         assert_eq!(entries[1].text, "第二节");
+    }
+
+    #[test]
+    fn asset_registry_deduplicates_paths_and_evicts_oldest_only() {
+        let mut registry = AssetRegistry::default();
+        let first_path = PathBuf::from("/tmp/first.png");
+        let first_token = registry.register(first_path.clone());
+        assert_eq!(registry.register(first_path.clone()), first_token);
+
+        let mut last_token = String::new();
+        for index in 1..=MAX_ASSET_TOKENS {
+            last_token = registry.register(PathBuf::from(format!("/tmp/img-{index}.png")));
+        }
+        assert!(registry.get(&first_token).is_none());
+        assert!(registry.get(&last_token).is_some());
+        assert_eq!(registry.by_token.len(), MAX_ASSET_TOKENS);
     }
 
     #[test]
@@ -709,12 +969,12 @@ mod tests {
         fs::write(&document, b"# note").unwrap();
         assert!(asset_directory(&document, "../outside").is_err());
         assert!(asset_directory(&document, "/tmp/outside").is_err());
-        assert!(export_html(
+        assert!(export_html_sync(
             directory.join("note.txt").to_string_lossy().into_owned(),
             "<p>x</p>".into()
         )
         .is_err());
-        export_html(
+        export_html_sync(
             directory.join("out.html").to_string_lossy().into_owned(),
             "<p>x</p>".into(),
         )
@@ -727,13 +987,13 @@ mod tests {
         image::DynamicImage::new_rgba8(2, 2)
             .write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png)
             .unwrap();
-        export_png(
+        export_png_sync(
             directory.join("out.png").to_string_lossy().into_owned(),
             png.clone(),
         )
         .unwrap();
         assert_eq!(fs::read(directory.join("out.png")).unwrap(), png);
-        assert!(export_png(
+        assert!(export_png_sync(
             directory.join("out.jpg").to_string_lossy().into_owned(),
             png
         )
@@ -743,12 +1003,12 @@ mod tests {
 
     #[test]
     fn rejects_invalid_images_before_import() {
-        assert!(validate_image(Vec::new()).is_err());
-        assert!(validate_image(vec![1, 2, 3, 4]).is_err());
+        assert!(validate_image_sync(Vec::new()).is_err());
+        assert!(validate_image_sync(vec![1, 2, 3, 4]).is_err());
         let directory = temporary_directory("images");
         let document = directory.join("note.md");
         fs::write(&document, b"# note").unwrap();
-        let result = import_images(
+        let result = import_images_sync(
             document.to_string_lossy().into_owned(),
             "../escape".into(),
             vec![ImageInput {

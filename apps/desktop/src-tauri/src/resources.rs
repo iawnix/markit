@@ -34,17 +34,18 @@ pub fn resolve_asset(document: &Path, relative: &str, roots: &[String]) -> Resul
         ));
     }
     if !target.is_file()
+        || !is_supported_image_extension(&target)
         || fs::metadata(&target)
             .map_err(|error| error.to_string())?
             .len()
             > MAX_IMAGE_BYTES as u64
     {
-        return Err(format!("Image is missing or exceeds 64 MiB: {relative}"));
+        return Err(format!("Image is missing or unsupported: {relative}"));
     }
     Ok(target)
 }
 
-fn inspect(bytes: &[u8]) -> Result<image::ImageFormat, String> {
+fn inspect_header(bytes: &[u8]) -> Result<image::ImageFormat, String> {
     if bytes.is_empty() || bytes.len() > MAX_IMAGE_BYTES {
         return Err("Images are limited to 64 MiB each".into());
     }
@@ -60,30 +61,38 @@ fn inspect(bytes: &[u8]) -> Result<image::ImageFormat, String> {
     ) {
         return Err("Unsupported image format".into());
     }
-    let mut reader = image::ImageReader::with_format(Cursor::new(bytes), format);
-    let mut limits = image::Limits::default();
-    limits.max_alloc = Some(512 * 1024 * 1024);
-    reader.limits(limits);
     let dimensions = image::ImageReader::with_format(Cursor::new(bytes), format)
         .into_dimensions()
         .map_err(|error| error.to_string())?;
     if u64::from(dimensions.0) * u64::from(dimensions.1) > MAX_IMAGE_PIXELS {
         return Err("Image exceeds the pixel limit".into());
     }
+    Ok(format)
+}
+
+fn inspect_full(bytes: &[u8]) -> Result<image::ImageFormat, String> {
+    let format = inspect_header(bytes)?;
+    let mut reader = image::ImageReader::with_format(Cursor::new(bytes), format);
+    let mut limits = image::Limits::default();
+    limits.max_alloc = Some(512 * 1024 * 1024);
+    reader.limits(limits);
     reader.decode().map_err(|error| error.to_string())?;
     Ok(format)
 }
 
-#[tauri::command]
-pub fn read_image(
+pub(crate) fn read_image_sync(
     document_path: String,
     relative_path: String,
     roots: Option<Vec<String>>,
 ) -> Result<ImageData, String> {
     let document = validate_local_path(&document_path)?;
     let target = resolve_asset(&document, &relative_path, &roots.unwrap_or_default())?;
-    let bytes = fs::read(&target).map_err(|error| error.to_string())?;
-    let format = inspect(&bytes)?;
+    let bytes = read_limited(
+        &target,
+        MAX_IMAGE_BYTES,
+        "Images are limited to 64 MiB each",
+    )?;
+    let format = inspect_header(&bytes)?;
     Ok(ImageData {
         name: target
             .file_name()
@@ -93,6 +102,15 @@ pub fn read_image(
         bytes,
         mime: format.to_mime_type().into(),
     })
+}
+
+#[tauri::command]
+pub async fn read_image(
+    document_path: String,
+    relative_path: String,
+    roots: Option<Vec<String>>,
+) -> Result<ImageData, String> {
+    run_blocking(move || read_image_sync(document_path, relative_path, roots)).await
 }
 
 pub fn rollback(written: &[PathBuf]) {
@@ -117,7 +135,7 @@ pub fn write_assets(document: &Path, assets: Vec<AssetFile>) -> Result<Vec<PathB
         {
             return Err("Invalid attachment path".into());
         }
-        inspect(&asset.bytes)?;
+        inspect_full(&asset.bytes)?;
     }
     let mut written = Vec::new();
     let result = (|| {
@@ -195,18 +213,25 @@ pub fn import(
     Ok(paths)
 }
 
-#[tauri::command]
-pub fn optional_file_revision(path: String) -> Result<Option<FileRevision>, String> {
+pub(crate) fn optional_file_revision_sync(path: String) -> Result<Option<FileRevision>, String> {
     let path = validate_local_path(&path)?;
-    match fs::read(&path) {
-        Ok(bytes) => Ok(Some(revision(&path, &bytes)?)),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(error.to_string()),
+    if !path.exists() {
+        return Ok(None);
     }
+    let bytes = read_limited(
+        &path,
+        MAX_SOURCE_BYTES,
+        "Document is too large for the live editor",
+    )?;
+    Ok(Some(revision(&path, &bytes)?))
 }
 
 #[tauri::command]
-pub fn save_document_copy(
+pub async fn optional_file_revision(path: String) -> Result<Option<FileRevision>, String> {
+    run_blocking(move || optional_file_revision_sync(path)).await
+}
+
+pub(crate) fn save_document_copy_sync(
     path: String,
     source: String,
     assets: Vec<AssetFile>,
@@ -219,7 +244,7 @@ pub fn save_document_copy(
         return Err("The destination appeared before saving. Choose Save as again.".into());
     }
     let written = write_assets(&document, assets)?;
-    match save_document(path, source, expected, bom, line_ending) {
+    match save_document_sync(path, source, expected, bom, line_ending) {
         Ok(revision) => Ok(revision),
         Err(error) => {
             rollback(&written);
@@ -229,7 +254,19 @@ pub fn save_document_copy(
 }
 
 #[tauri::command]
-pub fn export_zip(path: String, bytes: Vec<u8>) -> Result<(), String> {
+pub async fn save_document_copy(
+    path: String,
+    source: String,
+    assets: Vec<AssetFile>,
+    expected: Option<FileRevision>,
+    bom: bool,
+    line_ending: String,
+) -> Result<FileRevision, String> {
+    run_blocking(move || save_document_copy_sync(path, source, assets, expected, bom, line_ending))
+        .await
+}
+
+pub(crate) fn export_zip_sync(path: String, bytes: Vec<u8>) -> Result<(), String> {
     let path = validate_local_path(&path)?;
     if !path
         .extension()
@@ -239,7 +276,16 @@ pub fn export_zip(path: String, bytes: Vec<u8>) -> Result<(), String> {
     {
         return Err("Invalid ZIP export or export exceeds 320 MiB".into());
     }
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|error| error.to_string())?;
+    }
     write_atomic(&path, &bytes)
+}
+
+#[tauri::command]
+pub async fn export_zip(request: Request<'_>) -> Result<(), String> {
+    let (path, bytes) = extract_binary_request(request)?;
+    run_blocking(move || export_zip_sync(path, bytes)).await
 }
 
 #[cfg(test)]
@@ -274,6 +320,13 @@ mod tests {
             &[root.join("assets").to_string_lossy().into_owned()]
         )
         .is_ok());
+        fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn rejects_non_image_files_as_assets() {
+        let (root, doc, _bytes) = setup();
+        fs::write(root.join("docs/secret.txt"), b"top-secret").unwrap();
+        assert!(resolve_asset(&doc, "secret.txt", &[]).is_err());
         fs::remove_dir_all(root).unwrap();
     }
     #[test]
@@ -317,7 +370,7 @@ mod tests {
                 bytes: bytes.clone(),
             }]
         };
-        assert!(save_document_copy(
+        assert!(save_document_copy_sync(
             doc.to_string_lossy().into_owned(),
             "new".into(),
             assets(),
@@ -346,7 +399,7 @@ mod tests {
         let copy_folder = root.join("copy");
         fs::create_dir(&copy_folder).unwrap();
         let copy = copy_folder.join("copy.md");
-        save_document_copy(
+        save_document_copy_sync(
             copy.to_string_lossy().into_owned(),
             "![image](copy.assets/a.png)\n".into(),
             vec![AssetFile {
@@ -361,21 +414,22 @@ mod tests {
         assert_eq!(fs::read_to_string(original).unwrap(), "original");
         let moved = root.join("moved");
         fs::rename(copy_folder, &moved).unwrap();
-        let restored = read_document(moved.join("copy.md").to_string_lossy().into_owned()).unwrap();
+        let restored =
+            read_document_sync(moved.join("copy.md").to_string_lossy().into_owned()).unwrap();
         assert!(restored.bom);
         assert_eq!(restored.line_ending, "CRLF");
-        let image = read_image(
+        let image = read_image_sync(
             moved.join("copy.md").to_string_lossy().into_owned(),
             "copy.assets/a.png".into(),
             None,
         )
         .unwrap();
         assert_eq!(image.bytes, bytes);
-        assert!(
-            optional_file_revision(moved.join("missing.md").to_string_lossy().into_owned())
-                .unwrap()
-                .is_none()
-        );
+        assert!(optional_file_revision_sync(
+            moved.join("missing.md").to_string_lossy().into_owned()
+        )
+        .unwrap()
+        .is_none());
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -396,6 +450,9 @@ mod tests {
             }]
         )
         .is_err());
+        // Verify symlink-based subdirectory creation does not create directories outside scope.
+        assert!(asset_directory(&doc, "note.assets/nested").is_err());
+        assert!(!root.join("nested").exists());
         fs::remove_dir_all(root).unwrap();
     }
 }

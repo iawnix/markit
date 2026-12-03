@@ -2,14 +2,30 @@ interface RequestMessage { type: 'request'; id: string; method: string; args: un
 interface ResponseMessage { type: 'response'; id: string; ok: boolean; value?: unknown; error?: string }
 
 const scope = globalThis as unknown as { postMessage(message: unknown): void; addEventListener(type: 'message', listener: (event: MessageEvent) => void | Promise<void>): void };
+const postToHost = scope.postMessage.bind(scope);
 const pending = new Map<string, { resolve(value: unknown): void; reject(error: Error): void }>();
 let activePlugin: { deactivate?(): void | Promise<void> } | null = null;
 const commands = new Map<string, { run(...args: unknown[]): void | Promise<void> }>();
 const panels = new Set<string>();
+let sandboxLocked = false;
+
+/** Prevent plugin modules from bypassing host APIs or accessing same-origin storage directly. */
+function lockWorkerGlobals() {
+  if (sandboxLocked) return;
+  sandboxLocked = true;
+  const blocked = ['fetch', 'XMLHttpRequest', 'WebSocket', 'EventSource', 'indexedDB', 'caches', 'BroadcastChannel', 'importScripts', 'Worker', 'SharedWorker'];
+  for (const name of blocked) {
+    try {
+      Object.defineProperty(globalThis, name, { value: undefined, writable: false, configurable: false });
+    } catch {
+      // Some engines expose non-configurable worker properties; ignore if already immutable.
+    }
+  }
+}
 
 function request(method: string, args: unknown[]): Promise<unknown> {
   const id = crypto.randomUUID();
-  scope.postMessage({ type: 'request', id, method, args } satisfies RequestMessage);
+  postToHost({ type: 'request', id, method, args } satisfies RequestMessage);
   return new Promise((resolve, reject) => pending.set(id, { resolve, reject }));
 }
 
@@ -25,9 +41,14 @@ scope.addEventListener('message', async event => {
   if (message.method === 'activate') {
     try {
       const [manifest, entrySource] = message.args as [{ permissions: string[] }, string];
+      lockWorkerGlobals();
       const url = URL.createObjectURL(new Blob([entrySource], { type: 'text/javascript' }));
-      const module = await import(/* @vite-ignore */ url) as { default?: { activate?(context: unknown): void | Promise<void> } };
-      URL.revokeObjectURL(url);
+      let module: { default?: { activate?(context: unknown): void | Promise<void>; deactivate?(): void | Promise<void> } };
+      try {
+        module = await import(/* @vite-ignore */ url) as { default?: { activate?(context: unknown): void | Promise<void>; deactivate?(): void | Promise<void> } };
+      } finally {
+        URL.revokeObjectURL(url);
+      }
       const plugin = module.default;
       if (!plugin || typeof plugin.activate !== 'function') throw new Error('Plugin entry must export a default activate function.');
       const context = {
@@ -52,15 +73,15 @@ scope.addEventListener('message', async event => {
       };
       await plugin.activate(context);
       activePlugin = plugin;
-      scope.postMessage({ type: 'response', id: message.id, ok: true } satisfies ResponseMessage);
+      postToHost({ type: 'response', id: message.id, ok: true } satisfies ResponseMessage);
     } catch (error) {
-      scope.postMessage({ type: 'response', id: message.id, ok: false, error: error instanceof Error ? error.message : String(error) } satisfies ResponseMessage);
+      postToHost({ type: 'response', id: message.id, ok: false, error: error instanceof Error ? error.message : String(error) } satisfies ResponseMessage);
     }
     return;
   }
   if (message.method === 'deactivate') {
-    try { await activePlugin?.deactivate?.(); activePlugin = null; commands.clear(); panels.clear(); scope.postMessage({ type: 'response', id: message.id, ok: true } satisfies ResponseMessage); }
-    catch (error) { scope.postMessage({ type: 'response', id: message.id, ok: false, error: error instanceof Error ? error.message : String(error) } satisfies ResponseMessage); }
+    try { await activePlugin?.deactivate?.(); activePlugin = null; commands.clear(); panels.clear(); postToHost({ type: 'response', id: message.id, ok: true } satisfies ResponseMessage); }
+    catch (error) { postToHost({ type: 'response', id: message.id, ok: false, error: error instanceof Error ? error.message : String(error) } satisfies ResponseMessage); }
     return;
   }
   if (message.method === 'command.execute') {
@@ -69,13 +90,13 @@ scope.addEventListener('message', async event => {
       const args = Array.isArray(message.args[1]) ? message.args[1] : [];
       if (typeof id !== 'string' || !commands.has(id)) throw new Error('Plugin command is unavailable.');
       await commands.get(id)?.run(...args);
-      scope.postMessage({ type: 'response', id: message.id, ok: true } satisfies ResponseMessage);
+      postToHost({ type: 'response', id: message.id, ok: true } satisfies ResponseMessage);
     } catch (error) {
-      scope.postMessage({ type: 'response', id: message.id, ok: false, error: error instanceof Error ? error.message : String(error) } satisfies ResponseMessage);
+      postToHost({ type: 'response', id: message.id, ok: false, error: error instanceof Error ? error.message : String(error) } satisfies ResponseMessage);
     }
     return;
   }
-  scope.postMessage({ type: 'response', id: message.id, ok: false, error: 'Unknown plugin method.' } satisfies ResponseMessage);
+  postToHost({ type: 'response', id: message.id, ok: false, error: 'Unknown plugin method.' } satisfies ResponseMessage);
 });
 
 export { request };
