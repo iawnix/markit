@@ -7,28 +7,15 @@
   "description": "Markit lightweight cross-platform Markdown editor",
   "author": "Markit contributors",
   "license": "MIT",
-  "main": "dist/main/index.cjs",
   "scripts": {
     "dev": "npm run tauri:dev",
     "notices": "node scripts/notices.mjs",
-    "prebuild:legacy": "npm run notices",
     "build": "npm run typecheck && npm run tauri:frontend",
-    "build:legacy": "npm run typecheck:legacy && vite build && node scripts/build-main.mjs",
-    "dev:legacy": "node scripts/dev.mjs",
-    "typecheck": "npm run typecheck:legacy && npm run typecheck --prefix apps/desktop",
-    "typecheck:legacy": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && npm run typecheck --prefix apps/desktop",
     "test": "vitest run",
     "test:e2e": "npm run test:desktop-ui",
     "test:desktop-ui": "node scripts/smoke-tauri-frontend.mjs",
-    "test:e2e:legacy": "node scripts/smoke.mjs",
-    "pack:legacy": "npm run build:legacy && electron-builder --dir --x64",
-    "pack:win:legacy": "npm run build:legacy && electron-builder --win dir --x64",
-    "pack:linux:legacy": "npm run build:legacy && electron-builder --linux dir --x64",
-    "dist:legacy": "npm run build:legacy && electron-builder --x64 && node scripts/release.mjs",
-    "dist:win:legacy": "npm run build:legacy && electron-builder --win nsis zip --x64 && node scripts/release.mjs --platform=windows",
-    "dist:linux:legacy": "npm run build:legacy && electron-builder --linux AppImage deb rpm tar.gz --x64 && node scripts/release.mjs --platform=linux",
     "test:ui": "npm run test:desktop-ui",
-    "test:ui:legacy": "node scripts/verify-ui-v2.mjs",
     "tauri:dev": "tauri dev --config apps/desktop/src-tauri/tauri.conf.json",
     "tauri:build": "tauri build --config apps/desktop/src-tauri/tauri.conf.json",
     "tauri:frontend": "npm run build --prefix apps/desktop",
@@ -56,32 +43,15 @@
     "@tauri-apps/api": "^2.11.1",
     "@tauri-apps/plugin-dialog": "^2.7.3",
     "@tauri-apps/plugin-opener": "2.5.2",
-    "@xmldom/xmldom": "0.8.15",
     "citeproc": "2.4.63",
-    "dompurify": "^3.3.0",
     "fflate": "0.8.2",
-    "highlight.js": "^11.11.0",
     "html-to-image": "^1.11.13",
     "katex": "^0.16.22",
     "lucide-react": "^0.468.0",
     "markdown-it": "15.0.1",
     "markdown-it-footnote": "^4.0.0",
-    "mathjax-full": "3.2.2",
-    "prosemirror-commands": "^1.7.2",
-    "prosemirror-history": "^1.5.0",
-    "prosemirror-inputrules": "^1.5.1",
-    "prosemirror-keymap": "^1.2.3",
-    "prosemirror-markdown": "^1.13.8",
-    "prosemirror-model": "^1.25.12",
-    "prosemirror-schema-basic": "^1.2.4",
-    "prosemirror-schema-list": "^1.5.1",
-    "prosemirror-state": "^1.4.4",
-    "prosemirror-tables": "^1.8.5",
-    "prosemirror-view": "^1.42.5",
     "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "sanitize-html": "2.17.7",
-    "sharp": "^0.34.0"
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.11.5",
@@ -90,81 +60,11 @@
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "@types/sanitize-html": "2.16.0",
     "@vitejs/plugin-react": "^5.0.0",
-    "electron": "44.2.0",
-    "electron-builder": "26.15.3",
     "esbuild": "^0.27.0",
     "playwright": "^1.58.0",
     "typescript": "^5.9.0",
     "vite": "^7.3.0",
     "vitest": "^4.0.0"
-  },
-  "build": {
-    "appId": "com.markit.desktop",
-    "productName": "Markit",
-    "electronDist": "node_modules/electron/dist",
-    "directories": {
-      "output": "release",
-      "buildResources": "resources"
-    },
-    "files": [
-      "dist/**/*",
-      "resources/**/*",
-      "package.json",
-      "!**/*.map"
-    ],
-    "asar": true,
-    "afterPack": "scripts/after-pack.cjs",
-    "asarUnpack": [
-      "node_modules/sharp/**/*",
-      "node_modules/@img/**/*"
-    ],
-    "win": {
-      "icon": "resources/icon.ico",
-      "target": [
-        "nsis",
-        "zip"
-      ],
-      "signExecutable": false,
-      "artifactName": "Markit-${version}-Windows-${arch}.${ext}"
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "deleteAppDataOnUninstall": false,
-      "include": "resources/installer.nsh",
-      "artifactName": "Markit-${version}-Windows-${arch}-Setup.${ext}"
-    },
-    "linux": {
-      "icon": "resources/icons",
-      "category": "Office",
-      "executableName": "markit",
-      "maintainer": "Markit contributors <iawhaha@163.com>",
-      "syncDesktopName": true,
-      "synopsis": "Markdown editor",
-      "description": "Markit Markdown editor for local documents, live preview and document export.",
-      "mimeTypes": [
-        "text/markdown",
-        "text/plain"
-      ],
-      "target": [
-        "AppImage",
-        "deb",
-        "rpm",
-        "tar.gz"
-      ],
-      "artifactName": "Markit-${version}-Linux-x64.${ext}"
-    },
-    "deb": {
-      "packageName": "markit",
-      "packageCategory": "editors"
-    },
-    "rpm": {
-      "packageName": "markit",
-      "packageCategory": "Office"
-    }
   }
 }

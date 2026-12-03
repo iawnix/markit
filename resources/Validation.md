@@ -11,6 +11,7 @@ npm test
 npm run tauri:frontend
 npm run test:desktop-ui
 cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml -- --check
+cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
 npm run plugin:citations
 git diff --check
@@ -26,7 +27,7 @@ npx playwright install --with-deps chromium
 
 | 测试入口 | 内容 |
 | --- | --- |
-| `tests/` | Markdown、编辑模型、文件服务、插件契约及历史 Electron 模块 |
+| `tests/` | Markdown、实时预览、剪贴板、资源路径、统计、插件 SDK 与 Citations 插件测试 |
 | `scripts/smoke-tauri-frontend.mjs` | 编辑、模式切换、搜索、表格、选区、主题和文稿关闭，以及下列文稿 / 项目流程 |
 | `scripts/check-document-workspace.mjs` | 模拟原生命令验证启动文件、独立文稿 / 项目切换、异步插图、另存为失败及成功、HTML 图片嵌入、ZIP 解压内容与项目恢复 |
 | `scripts/check-window-close.mjs` | 带权限检查的 Tauri 关闭流程：正常关闭、取消、保存、丢弃及错误提示 |

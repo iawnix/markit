@@ -96,16 +96,6 @@ npm run plugin:citations
 
 工作流在 Windows、macOS 和 Linux runner 上构建、测试并检查安装包，上传 Citations 插件，生成 `SHA256SUMS.txt` 后发布 GitHub Release。日常分支构建由 [Tauri build 工作流](../.github/workflows/tauri-build.yml) 执行。
 
-## 历史 Electron 工程
-
-`src/main`、`src/renderer` 和部分 `src/shared` 模块属于 Electron 工程。相关命令使用 `:legacy` 后缀：
-
-```sh
-npm run dev:legacy
-npm run build:legacy
-npm run test:e2e:legacy
-```
-
 ## 第三方依赖记录
 
 ```sh

@@ -88,7 +88,7 @@ export async function generateNotices(root = projectRoot) {
     }
   }
   const packagePaths = new Set(Object.entries(lock.packages).filter(([name, value]) => name && !value.dev).map(([name]) => name));
-  packagePaths.add('node_modules/electron');
+  if (lock.packages['node_modules/electron']) packagePaths.add('node_modules/electron');
   for (const location of [...packagePaths].sort()) {
     const absolute = path.resolve(root, location);
     const relative = path.relative(path.join(root, 'node_modules'), absolute);
@@ -157,9 +157,8 @@ export async function generateNotices(root = projectRoot) {
     `${packageJson.productName ?? packageJson.name} ${packageJson.version} - Third-party license texts`,
     `Generated from package-lock.json SHA-256: ${lockHash}`,
     `Build platform: ${process.platform}-${process.arch}`,
-    'Includes installed production npm dependencies and the Electron runtime package.',
+    'Includes installed production npm dependencies.',
     'Optional packages absent from this platform are listed in THIRD_PARTY_DEPENDENCIES.json.',
-    'Electron/Chromium runtime notices also ship as LICENSE.electron.txt (or LICENSE) and LICENSES.chromium.html.',
     'License expressions are package declarations. Original legal texts below are preserved without substituting a default license.',
     '',
   ];

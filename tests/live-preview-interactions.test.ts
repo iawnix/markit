@@ -232,4 +232,31 @@ describe('live preview interactions', () => {
     expect(deleteHeader).toBe(true);
     expect(state.doc.toString()).toBe('| one | two |\n| :--- | ---: |\n| three | four |');
   });
+
+  it('renders multi-line display math blocks when inactive and reveals source when the caret enters', () => {
+    const source = '$$\na^2 + b^2 = c^2\n$$\n\nAfter';
+    const outsideState = editor(source).update({ selection: { anchor: source.length } }).state;
+    const outsideDecos = buildLivePreviewDecorations(
+      { state: outsideState, viewport: { from: 0, to: source.length } } as EditorView,
+      new Map(),
+      null,
+    );
+    const widgets: string[] = [];
+    outsideDecos.between(0, source.length, (_from, _to, deco) => {
+      if (deco.spec.widget && 'source' in deco.spec.widget) widgets.push(String((deco.spec.widget as { source: string }).source));
+    });
+    expect(widgets).toEqual(['a^2 + b^2 = c^2']);
+
+    const insideState = editor(source).update({ selection: { anchor: source.indexOf('a^2') } }).state;
+    const insideDecos = buildLivePreviewDecorations(
+      { state: insideState, viewport: { from: 0, to: source.length } } as EditorView,
+      new Map(),
+      null,
+    );
+    const insideWidgets: string[] = [];
+    insideDecos.between(0, source.length, (_from, _to, deco) => {
+      if (deco.spec.widget && 'source' in deco.spec.widget) insideWidgets.push(String((deco.spec.widget as { source: string }).source));
+    });
+    expect(insideWidgets).toEqual([]);
+  });
 });

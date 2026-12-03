@@ -1,9 +1,9 @@
 {
   "product": "Markit",
-  "version": "0.3.10",
-  "platform": "win32",
+  "version": "0.4.29",
+  "platform": "linux",
   "architecture": "x64",
-  "packageLockSha256": "eaeb3fb32b451c8341da806c9b44ea5f416109551b77b623b481a7cb9b1dbfcd",
+  "packageLockSha256": "528216221b7c0b4eea0d6940cd23c8c96ea3c12eb695c8bc1326cd6610ffd26a",
   "packages": [
     {
       "name": "@codemirror/autocomplete",
@@ -86,6 +86,22 @@
       "warnings": []
     },
     {
+      "name": "@codemirror/lang-json",
+      "version": "6.0.2",
+      "location": "node_modules/@codemirror/lang-json",
+      "license": "MIT",
+      "repository": "https://github.com/codemirror/lang-json.git",
+      "homepage": null,
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "sha256": "05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07",
+          "bytes": 1118
+        }
+      ],
+      "warnings": []
+    },
+    {
       "name": "@codemirror/lang-markdown",
       "version": "6.5.2",
       "location": "node_modules/@codemirror/lang-markdown",
@@ -102,11 +118,91 @@
       "warnings": []
     },
     {
+      "name": "@codemirror/lang-python",
+      "version": "6.2.1",
+      "location": "node_modules/@codemirror/lang-python",
+      "license": "MIT",
+      "repository": "https://github.com/codemirror/lang-python.git",
+      "homepage": null,
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "sha256": "05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07",
+          "bytes": 1118
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "name": "@codemirror/lang-rust",
+      "version": "6.0.2",
+      "location": "node_modules/@codemirror/lang-rust",
+      "license": "MIT",
+      "repository": "https://github.com/codemirror/lang-rust.git",
+      "homepage": null,
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "sha256": "05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07",
+          "bytes": 1118
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "name": "@codemirror/lang-sql",
+      "version": "6.10.0",
+      "location": "node_modules/@codemirror/lang-sql",
+      "license": "MIT",
+      "repository": "https://github.com/codemirror/lang-sql.git",
+      "homepage": null,
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "sha256": "05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07",
+          "bytes": 1118
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "name": "@codemirror/lang-yaml",
+      "version": "6.1.3",
+      "location": "node_modules/@codemirror/lang-yaml",
+      "license": "MIT",
+      "repository": "git+https://github.com/codemirror/lang-yaml.git",
+      "homepage": null,
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "sha256": "8ac9cfc9c82c397298c2139028d2474d8e0470f2092a97edddccf353bc5d4d36",
+          "bytes": 1113
+        }
+      ],
+      "warnings": []
+    },
+    {
       "name": "@codemirror/language",
       "version": "6.12.4",
       "location": "node_modules/@codemirror/language",
       "license": "MIT",
       "repository": "git+https://code.haverbeke.berlin/codemirror/language.git",
+      "homepage": null,
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "sha256": "05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07",
+          "bytes": 1118
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "name": "@codemirror/legacy-modes",
+      "version": "6.5.5",
+      "location": "node_modules/@codemirror/legacy-modes",
+      "license": "MIT",
+      "repository": "git+https://code.haverbeke.berlin/codemirror/legacy-modes.git",
       "homepage": null,
       "licenseFiles": [
         {
@@ -166,6 +262,22 @@
       "warnings": []
     },
     {
+      "name": "@codemirror/streamparser",
+      "version": "6.0.0",
+      "location": "node_modules/@codemirror/streamparser",
+      "license": "MIT",
+      "repository": "git+https://code.haverbeke.berlin/codemirror/streamparser.git",
+      "homepage": null,
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "sha256": "05c6130cda97e7600ca91427a41e8a065efcf82365fc0293e7de80faec494c07",
+          "bytes": 1118
+        }
+      ],
+      "warnings": []
+    },
+    {
       "name": "@codemirror/view",
       "version": "6.43.11",
       "location": "node_modules/@codemirror/view",
@@ -180,71 +292,6 @@
         }
       ],
       "warnings": []
-    },
-    {
-      "name": "@img/colour",
-      "version": "1.1.0",
-      "location": "node_modules/@img/colour",
-      "license": "MIT",
-      "repository": "git+https://github.com/lovell/colour.git",
-      "homepage": null,
-      "licenseFiles": [
-        {
-          "path": "LICENSE.md",
-          "sha256": "e2eaa4603c14cb26f301e88648c12a853fa3f0f5da6d4b0972958c666e7f2ab8",
-          "bytes": 4433
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "@img/sharp-win32-x64",
-      "version": "0.34.5",
-      "location": "node_modules/@img/sharp-win32-x64",
-      "license": "Apache-2.0 AND LGPL-3.0-or-later",
-      "repository": "git+https://github.com/lovell/sharp.git",
-      "homepage": "https://sharp.pixelplumbing.com",
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "dc1f5d2d43c5531dfe0acaf4e950ea5dbe3e61e1850cf0e983bda7efc10d6693",
-          "bytes": 10464
-        }
-      ],
-      "warnings": [
-        "The installed package omits its declared LGPL text. Supplemental upstream legal materials are included; see their provenance for exact component coverage."
-      ],
-      "nativeComponentVersions": {
-        "aom": "3.13.1",
-        "archive": "3.8.2",
-        "cairo": "1.18.4",
-        "cgif": "0.5.0",
-        "exif": "0.6.25",
-        "expat": "2.7.3",
-        "ffi": "3.5.2",
-        "fontconfig": "2.17.1",
-        "freetype": "2.14.1",
-        "fribidi": "1.0.16",
-        "glib": "2.86.1",
-        "harfbuzz": "12.1.0",
-        "heif": "1.20.2",
-        "highway": "1.3.0",
-        "imagequant": "2.4.1",
-        "lcms": "2.17",
-        "mozjpeg": "0826579",
-        "pango": "1.57.0",
-        "pixman": "0.46.4",
-        "png": "1.6.50",
-        "proxy-libintl": "0.5",
-        "rsvg": "2.61.2",
-        "spng": "0.7.4",
-        "tiff": "4.7.1",
-        "vips": "8.17.3",
-        "webp": "1.6.0",
-        "xml2": "2.15.1",
-        "zlib-ng": "2.2.5"
-      },
-      "supplementalProvenance": "resources/native-licenses/provenance.json"
     },
     {
       "name": "@lezer/common",
@@ -327,6 +374,22 @@
       "warnings": []
     },
     {
+      "name": "@lezer/json",
+      "version": "1.0.3",
+      "location": "node_modules/@lezer/json",
+      "license": "MIT",
+      "repository": "https://github.com/lezer-parser/json.git",
+      "homepage": null,
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "sha256": "7e744ae18ef84389d576469a5781172b0d50b7981111109f6da7cbc6b4188288",
+          "bytes": 1150
+        }
+      ],
+      "warnings": []
+    },
+    {
       "name": "@lezer/lr",
       "version": "1.4.10",
       "location": "node_modules/@lezer/lr",
@@ -359,6 +422,54 @@
       "warnings": []
     },
     {
+      "name": "@lezer/python",
+      "version": "1.1.19",
+      "location": "node_modules/@lezer/python",
+      "license": "MIT",
+      "repository": "git+https://code.haverbeke.berlin/lezer/python.git",
+      "homepage": null,
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "sha256": "54bd812a6d334e0c438b78a43cea74b67e882739fd3450115ddc7c52be5706c1",
+          "bytes": 1113
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "name": "@lezer/rust",
+      "version": "1.0.3",
+      "location": "node_modules/@lezer/rust",
+      "license": "MIT",
+      "repository": "git+https://code.haverbeke.berlin/lezer/rust.git",
+      "homepage": null,
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "sha256": "568902fb66eaf1f11750e966b33fd7b5d7c618e65af09f35ef843635bcf5f1ba",
+          "bytes": 1113
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "name": "@lezer/yaml",
+      "version": "1.0.4",
+      "location": "node_modules/@lezer/yaml",
+      "license": "MIT",
+      "repository": "https://github.com/lezer-parser/yaml.git",
+      "homepage": null,
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "sha256": "8cb910abd2a5463466b7c31958b39d6787ebf9e9f299598266b814bc90dd076b",
+          "bytes": 1106
+        }
+      ],
+      "warnings": []
+    },
+    {
       "name": "@marijn/find-cluster-break",
       "version": "1.0.4",
       "location": "node_modules/@marijn/find-cluster-break",
@@ -375,33 +486,59 @@
       "warnings": []
     },
     {
-      "name": "@types/trusted-types",
-      "version": "2.0.7",
-      "location": "node_modules/@types/trusted-types",
-      "license": "MIT",
-      "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
-      "homepage": "https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/trusted-types",
+      "name": "@tauri-apps/api",
+      "version": "2.12.1",
+      "location": "node_modules/@tauri-apps/api",
+      "license": "Apache-2.0 OR MIT",
+      "repository": "git+https://github.com/tauri-apps/tauri.git",
+      "homepage": "https://github.com/tauri-apps/tauri#readme",
       "licenseFiles": [
         {
-          "path": "LICENSE",
-          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
-          "bytes": 1141
+          "path": "LICENSE-APACHE-2.0",
+          "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+          "bytes": 10174
+        },
+        {
+          "path": "LICENSE-MIT",
+          "sha256": "9dd42ea92cff2ede5cd477cbfcce051b2d0115c0ac7f368ee88cb545055dff1d",
+          "bytes": 1090
+        },
+        {
+          "path": "LICENSE.spdx",
+          "sha256": "5e834fe9788c524210deda859c46a550ffa5aa0cba9ea0572f0d81120e97c008",
+          "bytes": 889
         }
       ],
       "warnings": []
     },
     {
-      "name": "@xmldom/xmldom",
-      "version": "0.8.15",
-      "location": "node_modules/@xmldom/xmldom",
-      "license": "MIT",
-      "repository": "git://github.com/xmldom/xmldom.git",
-      "homepage": "https://github.com/xmldom/xmldom",
+      "name": "@tauri-apps/plugin-dialog",
+      "version": "2.7.3",
+      "location": "node_modules/@tauri-apps/plugin-dialog",
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/tauri-apps/plugins-workspace",
+      "homepage": null,
       "licenseFiles": [
         {
-          "path": "LICENSE",
-          "sha256": "4da724fc305d81606b245b324d4d2586916b9d248b23d82183df753ace0fdf71",
-          "bytes": 1298
+          "path": "LICENSE.spdx",
+          "sha256": "eb8a6c84630461b352badcab1dbe5d0168c56d377358b2b8c86b51003272d5ef",
+          "bytes": 888
+        }
+      ],
+      "warnings": []
+    },
+    {
+      "name": "@tauri-apps/plugin-opener",
+      "version": "2.5.2",
+      "location": "node_modules/@tauri-apps/plugin-opener",
+      "license": "MIT OR Apache-2.0",
+      "repository": "https://github.com/tauri-apps/plugins-workspace",
+      "homepage": null,
+      "licenseFiles": [
+        {
+          "path": "LICENSE.spdx",
+          "sha256": "eb8a6c84630461b352badcab1dbe5d0168c56d377358b2b8c86b51003272d5ef",
+          "bytes": 888
         }
       ],
       "warnings": []
@@ -450,168 +587,6 @@
       "warnings": []
     },
     {
-      "name": "dayjs",
-      "version": "1.11.23",
-      "location": "node_modules/dayjs",
-      "license": "MIT",
-      "repository": "https://github.com/iamkun/dayjs.git",
-      "homepage": "https://day.js.org",
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "5faab7526d055651be3aab769d58897be6bd91f3d39d137f25f12dba1b31d5dc",
-          "bytes": 1072
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "deepmerge",
-      "version": "4.3.1",
-      "location": "node_modules/deepmerge",
-      "license": "MIT",
-      "repository": "git://github.com/TehShrike/deepmerge.git",
-      "homepage": "https://github.com/TehShrike/deepmerge",
-      "licenseFiles": [
-        {
-          "path": "license.txt",
-          "sha256": "6cfc4687cb2f2d86f4a77e6b526290d3878e5e512f3fec2f4cb36a9cb36f798b",
-          "bytes": 1116
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "detect-libc",
-      "version": "2.1.2",
-      "location": "node_modules/detect-libc",
-      "license": "Apache-2.0",
-      "repository": "git://github.com/lovell/detect-libc.git",
-      "homepage": null,
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
-          "bytes": 11357
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "dom-serializer",
-      "version": "3.1.1",
-      "location": "node_modules/dom-serializer",
-      "license": "MIT",
-      "repository": "git://github.com/cheeriojs/dom-serializer.git",
-      "homepage": null,
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "fd495b1bdd024995c6b3bd612584a4e37513250317bb5a6586f62c7756f9aff1",
-          "bytes": 1075
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "domelementtype",
-      "version": "3.0.0",
-      "location": "node_modules/domelementtype",
-      "license": "BSD-2-Clause",
-      "repository": "git://github.com/fb55/domelementtype.git",
-      "homepage": null,
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164",
-          "bytes": 1260
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "domhandler",
-      "version": "6.0.1",
-      "location": "node_modules/domhandler",
-      "license": "BSD-2-Clause",
-      "repository": "git://github.com/fb55/domhandler.git",
-      "homepage": null,
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164",
-          "bytes": 1260
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "dompurify",
-      "version": "3.4.14",
-      "location": "node_modules/dompurify",
-      "license": "(MPL-2.0 OR Apache-2.0)",
-      "repository": "git://github.com/cure53/DOMPurify.git",
-      "homepage": "https://github.com/cure53/DOMPurify",
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "bytes": 11358
-        },
-        {
-          "path": "LICENSE-MPL",
-          "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
-          "bytes": 16726
-        },
-        {
-          "path": "src/license_header",
-          "sha256": "5803fa925ae1703b9c752921c95a321570e6cabf06fcf2de895ddaf1687cebef",
-          "bytes": 192
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "domutils",
-      "version": "4.0.2",
-      "location": "node_modules/domutils",
-      "license": "BSD-2-Clause",
-      "repository": "git://github.com/fb55/domutils.git",
-      "homepage": null,
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164",
-          "bytes": 1260
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "electron",
-      "version": "44.2.0",
-      "location": "node_modules/electron",
-      "license": "MIT",
-      "repository": "https://github.com/electron/electron",
-      "homepage": null,
-      "licenseFiles": [
-        {
-          "path": "dist/LICENSE",
-          "sha256": "5154e165bd6c2cc0cfbcd8916498c7abab0497923bafcd5cb07673fe8480087d",
-          "bytes": 1096
-        },
-        {
-          "path": "LICENSE",
-          "sha256": "5154e165bd6c2cc0cfbcd8916498c7abab0497923bafcd5cb07673fe8480087d",
-          "bytes": 1096
-        }
-      ],
-      "warnings": [],
-      "bundledRuntimeNotices": [
-        "LICENSES.chromium.html"
-      ]
-    },
-    {
       "name": "entities",
       "version": "8.0.0",
       "location": "node_modules/entities",
@@ -623,38 +598,6 @@
           "path": "LICENSE",
           "sha256": "cb992345949ccd6e8394b2cd6c465f7b897c864f845937dbf64e8997f389e164",
           "bytes": 1260
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "escape-string-regexp",
-      "version": "4.0.0",
-      "location": "node_modules/escape-string-regexp",
-      "license": "MIT",
-      "repository": "sindresorhus/escape-string-regexp",
-      "homepage": null,
-      "licenseFiles": [
-        {
-          "path": "license",
-          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3",
-          "bytes": 1117
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "esm",
-      "version": "3.2.25",
-      "location": "node_modules/esm",
-      "license": "MIT",
-      "repository": "standard-things/esm",
-      "homepage": null,
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "fe315c4bce49df19bf06297ca372b2b486f4351d09a487918711c8ed624dcbe8",
-          "bytes": 1147
         }
       ],
       "warnings": []
@@ -676,49 +619,17 @@
       "warnings": []
     },
     {
-      "name": "highlight.js",
-      "version": "11.12.0",
-      "location": "node_modules/highlight.js",
-      "license": "BSD-3-Clause",
-      "repository": "git://github.com/highlightjs/highlight.js.git",
-      "homepage": "https://highlightjs.org/",
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "6c081431591d9df696c82dc598fe1423765b8a299b200ed00b281afd0f64c490",
-          "bytes": 1514
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "htmlparser2",
-      "version": "12.0.0",
-      "location": "node_modules/htmlparser2",
+      "name": "html-to-image",
+      "version": "1.11.13",
+      "location": "node_modules/html-to-image",
       "license": "MIT",
-      "repository": "git://github.com/fb55/htmlparser2.git",
-      "homepage": null,
+      "repository": "git+https://github.com/bubkoo/html-to-image.git",
+      "homepage": "https://github.com/bubkoo/html-to-image#readme",
       "licenseFiles": [
         {
           "path": "LICENSE",
-          "sha256": "204cfa747341660e4da64cd23e8c876c6b20279d247f48564993d3fc4a2eab47",
-          "bytes": 1104
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "is-plain-object",
-      "version": "5.1.0",
-      "location": "node_modules/is-plain-object",
-      "license": "MIT",
-      "repository": "jonschlinkert/is-plain-object",
-      "homepage": "https://github.com/jonschlinkert/is-plain-object",
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150",
-          "bytes": 1088
+          "sha256": "9fe73723f7a9e91057f73aafc9b6a3c3b2174db2b3ddc0a3a6a8ddf2bad68e37",
+          "bytes": 1066
         }
       ],
       "warnings": []
@@ -754,18 +665,6 @@
         }
       ],
       "warnings": []
-    },
-    {
-      "name": "launder",
-      "version": "1.7.1",
-      "location": "node_modules/launder",
-      "license": "MIT",
-      "repository": "https://github.com/apostrophecms/apostrophe.git",
-      "homepage": "https://github.com/apostrophecms/apostrophe/tree/main/packages/launder#readme",
-      "licenseFiles": [],
-      "warnings": [
-        "No legal notice file was found in the installed package."
-      ]
     },
     {
       "name": "linkify-it",
@@ -826,6 +725,22 @@
       "warnings": []
     },
     {
+      "name": "markdown-it-footnote",
+      "version": "4.0.0",
+      "location": "node_modules/markdown-it-footnote",
+      "license": "MIT",
+      "repository": "markdown-it/markdown-it-footnote",
+      "homepage": null,
+      "licenseFiles": [
+        {
+          "path": "LICENSE",
+          "sha256": "81d61236a5f25294b2dad0c866d4ad6a40b865148b28df9a71f49ba771a6c54b",
+          "bytes": 1078
+        }
+      ],
+      "warnings": []
+    },
+    {
       "name": "argparse",
       "version": "3.0.1",
       "location": "node_modules/markdown-it/node_modules/argparse",
@@ -842,22 +757,6 @@
       "warnings": []
     },
     {
-      "name": "mathjax-full",
-      "version": "3.2.2",
-      "location": "node_modules/mathjax-full",
-      "license": "Apache-2.0",
-      "repository": "https://github.com/mathjax/Mathjax-src/",
-      "homepage": null,
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-          "bytes": 11358
-        }
-      ],
-      "warnings": []
-    },
-    {
       "name": "mdurl",
       "version": "2.1.0",
       "location": "node_modules/mdurl",
@@ -869,99 +768,6 @@
           "path": "LICENSE",
           "sha256": "6b6a356c4337e2446841f30f3cdf7e7023af8c5260b5e347c0f987b9f6aa2644",
           "bytes": 2303
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "mhchemparser",
-      "version": "4.2.1",
-      "location": "node_modules/mhchemparser",
-      "license": "Apache-2.0",
-      "repository": "github:mhchem/mhchemParser",
-      "homepage": "https://github.com/mhchem/mhchemParser",
-      "licenseFiles": [
-        {
-          "path": "LICENSE.txt",
-          "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
-          "bytes": 11357
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "mj-context-menu",
-      "version": "0.6.1",
-      "location": "node_modules/mj-context-menu",
-      "license": "Apache-2.0",
-      "repository": "https://github.com/zorkow/context-menu",
-      "homepage": "https://github.com/zorkow/context-menu",
-      "licenseFiles": [],
-      "warnings": [
-        "The installed package omits legal notice files. Supplemental upstream attribution and license text are included; see resources/native-licenses/mj-context-menu-0.6.1-provenance.json for exact source and scope."
-      ],
-      "supplementalProvenance": "resources/native-licenses/mj-context-menu-0.6.1-provenance.json"
-    },
-    {
-      "name": "nanoid",
-      "version": "3.3.18",
-      "location": "node_modules/nanoid",
-      "license": "MIT",
-      "repository": "ai/nanoid",
-      "homepage": null,
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "da4db1480d9beea3483a2eda5c53b22238d0827d57da162b48f122e04d2d9987",
-          "bytes": 1095
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "parse-srcset",
-      "version": "1.0.2",
-      "location": "node_modules/parse-srcset",
-      "license": "MIT",
-      "repository": "git+https://github.com/albell/parse-srcset.git",
-      "homepage": "https://github.com/albell/parse-srcset#readme",
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "240b6a23478dc1b044a457f1e9260c725d50b66b2502f7c3240f54f79c13ab58",
-          "bytes": 1077
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "picocolors",
-      "version": "1.1.1",
-      "location": "node_modules/picocolors",
-      "license": "ISC",
-      "repository": "alexeyraspopov/picocolors",
-      "homepage": null,
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "6582629e2979466878f6014313dcc2f3756c9616148682227ce3063dde310750",
-          "bytes": 787
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "postcss",
-      "version": "8.5.28",
-      "location": "node_modules/postcss",
-      "license": "MIT",
-      "repository": "postcss/postcss",
-      "homepage": "https://postcss.org/",
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "5be1f3465bba68a626777f984878814aaf35e7ef8e9fd314d469bcf887050fb8",
-          "bytes": 1095
         }
       ],
       "warnings": []
@@ -1015,22 +821,6 @@
       "warnings": []
     },
     {
-      "name": "sanitize-html",
-      "version": "2.17.7",
-      "location": "node_modules/sanitize-html",
-      "license": "MIT",
-      "repository": "https://github.com/apostrophecms/apostrophe.git",
-      "homepage": "https://github.com/apostrophecms/apostrophe/tree/main/packages/sanitize-html#readme",
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "24526b61784870909780321dac50fcd3a33ff0bdfd507549dd63163899237bd1",
-          "bytes": 1072
-        }
-      ],
-      "warnings": []
-    },
-    {
       "name": "scheduler",
       "version": "0.27.0",
       "location": "node_modules/scheduler",
@@ -1047,102 +837,6 @@
       "warnings": []
     },
     {
-      "name": "sharp",
-      "version": "0.34.5",
-      "location": "node_modules/sharp",
-      "license": "Apache-2.0",
-      "repository": "git://github.com/lovell/sharp.git",
-      "homepage": "https://sharp.pixelplumbing.com",
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "73ba74dfaa520b49a401b5d21459a8523a146f3b7518a833eea5efa85130bf68",
-          "bytes": 10273
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "semver",
-      "version": "7.8.5",
-      "location": "node_modules/sharp/node_modules/semver",
-      "license": "ISC",
-      "repository": "git+https://github.com/npm/node-semver.git",
-      "homepage": null,
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b",
-          "bytes": 765
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "source-map-js",
-      "version": "1.2.1",
-      "location": "node_modules/source-map-js",
-      "license": "BSD-3-Clause",
-      "repository": "7rulnik/source-map-js",
-      "homepage": "https://github.com/7rulnik/source-map-js",
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "6cb0631f71c7749763fd3dd1d5bee52dd1070ec17f2edc1710079ad070bd2fbd",
-          "bytes": 1526
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "speech-rule-engine",
-      "version": "4.1.4",
-      "location": "node_modules/speech-rule-engine",
-      "license": "Apache-2.0",
-      "repository": "https://github.com/zorkow/speech-rule-engine",
-      "homepage": "https://github.com/zorkow/speech-rule-engine",
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
-          "bytes": 10174
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "@xmldom/xmldom",
-      "version": "0.9.10",
-      "location": "node_modules/speech-rule-engine/node_modules/@xmldom/xmldom",
-      "license": "MIT",
-      "repository": "git://github.com/xmldom/xmldom.git",
-      "homepage": "https://github.com/xmldom/xmldom",
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "4da724fc305d81606b245b324d4d2586916b9d248b23d82183df753ace0fdf71",
-          "bytes": 1298
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "commander",
-      "version": "13.1.0",
-      "location": "node_modules/speech-rule-engine/node_modules/commander",
-      "license": "MIT",
-      "repository": "git+https://github.com/tj/commander.js.git",
-      "homepage": null,
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "04512a63dce4d2d506ad612dc0bd7681ccf6e3655f7b6eaef7dfac8323d1ec0b",
-          "bytes": 1098
-        }
-      ],
-      "warnings": []
-    },
-    {
       "name": "style-mod",
       "version": "4.1.3",
       "location": "node_modules/style-mod",
@@ -1154,22 +848,6 @@
           "path": "LICENSE",
           "sha256": "cb4474e26547397169061d3586c00022cda5330a1b64fa13e872319f3b63aff1",
           "bytes": 1100
-        }
-      ],
-      "warnings": []
-    },
-    {
-      "name": "tslib",
-      "version": "2.8.1",
-      "location": "node_modules/tslib",
-      "license": "0BSD",
-      "repository": "https://github.com/Microsoft/tslib.git",
-      "homepage": "https://www.typescriptlang.org/",
-      "licenseFiles": [
-        {
-          "path": "LICENSE.txt",
-          "sha256": "210b19e543130388c68654b7497e967119ce17145f66ab7d85688fbd70f08751",
-          "bytes": 655
         }
       ],
       "warnings": []
@@ -1205,122 +883,9 @@
         }
       ],
       "warnings": []
-    },
-    {
-      "name": "wicked-good-xpath",
-      "version": "1.3.0",
-      "location": "node_modules/wicked-good-xpath",
-      "license": "MIT",
-      "repository": "https://github.com/google/wicked-good-xpath.git",
-      "homepage": "https://github.com/google/wicked-good-xpath",
-      "licenseFiles": [
-        {
-          "path": "LICENSE",
-          "sha256": "1691999de7a5de50698e735c25506ea8ab6b71d008d27ef9e1400a5075000e78",
-          "bytes": 1110
-        }
-      ],
-      "warnings": []
     }
   ],
-  "omittedOptionalPackages": [
-    {
-      "location": "node_modules/@emnapi/runtime",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-darwin-arm64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-darwin-x64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-libvips-darwin-arm64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-libvips-darwin-x64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-libvips-linux-arm",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-libvips-linux-arm64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-libvips-linux-ppc64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-libvips-linux-riscv64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-libvips-linux-s390x",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-libvips-linux-x64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-libvips-linuxmusl-arm64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-libvips-linuxmusl-x64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-linux-arm",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-linux-arm64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-linux-ppc64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-linux-riscv64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-linux-s390x",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-linux-x64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-linuxmusl-arm64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-linuxmusl-x64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-wasm32",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-win32-arm64",
-      "reason": "Optional package not installed for this platform."
-    },
-    {
-      "location": "node_modules/@img/sharp-win32-ia32",
-      "reason": "Optional package not installed for this platform."
-    }
-  ],
+  "omittedOptionalPackages": [],
   "supplementalFiles": [
     {
       "path": "resources/native-licenses/citeproc-2.4.63-AGPLv3.txt",
@@ -1346,166 +911,12 @@
       "path": "resources/native-licenses/citeproc-2.4.63-provenance.json",
       "sha256": "d9f202de7a86972193b6bc9d3fa0b3f571b47f9acf50be3293a1aadccdb86649",
       "bytes": 3677
-    },
-    {
-      "path": "resources/native-licenses/GPL-3.0.txt",
-      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
-      "bytes": 35149
-    },
-    {
-      "path": "resources/native-licenses/LGPL-3.0.txt",
-      "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118",
-      "bytes": 7652
-    },
-    {
-      "path": "resources/native-licenses/libvips-8.17.3-LICENSE.txt",
-      "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
-      "bytes": 26530
-    },
-    {
-      "path": "resources/native-licenses/mj-context-menu-0.6.1-Apache-2.0.txt",
-      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
-      "bytes": 11358
-    },
-    {
-      "path": "resources/native-licenses/mj-context-menu-0.6.1-Copyright.txt",
-      "sha256": "251cca251e91daa52b471d2336de272c693a0b4db859a7cc4ca81a4e9d8c57d3",
-      "bytes": 688
-    },
-    {
-      "path": "resources/native-licenses/mj-context-menu-0.6.1-provenance.json",
-      "sha256": "f358adf4e83ee965607d4c8d5fa9a443e31fb16682b12cd3e63bc2bd887a844e",
-      "bytes": 1845
-    },
-    {
-      "path": "resources/native-licenses/provenance.json",
-      "sha256": "212408c0521aa12f14741739f9c274bcfec5e55ebbaaac1e9e41dfdd66f1584d",
-      "bytes": 5949
-    },
-    {
-      "path": "resources/native-licenses/sharp-win32-x64-0.34.5-README.md",
-      "sha256": "c416cd0af88256407c36a0613f189ac4257221c7206d0324f7ef5563c66f1125",
-      "bytes": 4899
     }
   ],
   "warnings": [
-    "@img/sharp-win32-x64@0.34.5: The installed package omits its declared LGPL text. Supplemental upstream legal materials are included; see their provenance for exact component coverage.",
-    "citeproc@2.4.63: The npm package.json declares CPAL-1.0 OR AGPL-1.0, while its LICENSE, runtime source header and pinned upstream CPAL Exhibit A explicitly offer CPAL version 1 or later OR GNU AGPL version 3 or later. This distribution uses the CPAL 1.0 option for citeproc only; no overall application license is changed.",
-    "launder@1.7.1: No legal notice file was found in the installed package.",
-    "mj-context-menu@0.6.1: The installed package omits legal notice files. Supplemental upstream attribution and license text are included; see resources/native-licenses/mj-context-menu-0.6.1-provenance.json for exact source and scope."
+    "citeproc@2.4.63: The npm package.json declares CPAL-1.0 OR AGPL-1.0, while its LICENSE, runtime source header and pinned upstream CPAL Exhibit A explicitly offer CPAL version 1 or later OR GNU AGPL version 3 or later. This distribution uses the CPAL 1.0 option for citeproc only; no overall application license is changed."
   ],
-  "nativeLicenseEvidence": {
-    "schemaVersion": 1,
-    "reviewedDate": "2026-09-06",
-    "package": "@img/sharp-win32-x64",
-    "packageVersion": "0.34.5",
-    "nativePackage": "@img/sharp-libvips-win32-x64",
-    "nativePackageVersion": "1.2.4",
-    "libvipsVersion": "8.17.3",
-    "architecture": "win32-x64",
-    "completeComponentLicenseTexts": false,
-    "scope": "Supplemental license texts and upstream attribution for the native sharp/libvips distribution. This is not a complete collection of the copyright and license notices for every statically bundled component, nor a corresponding-source bundle.",
-    "verifiedEvidence": [
-      "sharp v0.34.5 package.json pins @img/sharp-libvips-win32-x64 to 1.2.4 as a development dependency.",
-      "sharp v0.34.5 npm/from-local-build.js copies Apache-2.0 LICENSE and appends the native package third-party licensing table to the Windows package README.md.",
-      "sharp-libvips v1.2.4 build/win.sh downloads vips-dev-w64-web-8.17.3-static.zip from libvips/build-win64-mxe.",
-      "The downloaded ZIP SHA-256 matches the digest published by the GitHub release API.",
-      "The archive's bin/libvips-42.dll SHA-256 matches the installed node_modules/@img/sharp-win32-x64/lib/libvips-42.dll byte-for-byte.",
-      "The archive's versions.json has the same component names and versions as the installed sharp Windows package manifest.",
-      "The verified official Windows ZIP contains one top-level LICENSE file (LGPL 2.1). No complete per-component license collection was found in this ZIP.",
-      "The installed package README.md states that LGPLv3 usage invokes the any-later-version clause of LGPLv2 or LGPLv2.1; LGPL 3 and its incorporated GPL 3 terms are supplied from GNU's canonical text URLs."
-    ],
-    "sourceUrls": [
-      "https://raw.githubusercontent.com/lovell/sharp/v0.34.5/package.json",
-      "https://raw.githubusercontent.com/lovell/sharp/v0.34.5/npm/from-local-build.js",
-      "https://raw.githubusercontent.com/lovell/sharp-libvips/v1.2.4/build/win.sh",
-      "https://registry.npmjs.org/@img%2fsharp-libvips-win32-x64/1.2.4",
-      "https://api.github.com/repos/libvips/build-win64-mxe/releases/tags/v8.17.3"
-    ],
-    "upstreamArchive": {
-      "url": "https://github.com/libvips/build-win64-mxe/releases/download/v8.17.3/vips-dev-w64-web-8.17.3-static.zip",
-      "sha256": "657e14296b96d0b57d33cb1c568f0237ffa5c811e11f5931390ac0feea8eb74b",
-      "bytes": 9481546,
-      "verifiedDll": {
-        "archivePath": "vips-dev-8.17/bin/libvips-42.dll",
-        "installedPath": "node_modules/@img/sharp-win32-x64/lib/libvips-42.dll",
-        "sha256": "f8d356def73941668252347b825055310e99023ff77c7d3036e592d0771e1529"
-      },
-      "versionsManifest": {
-        "archivePath": "vips-dev-8.17/versions.json",
-        "sha256": "e823074bfa33ed7b1861b797dd3c60d7ef8c34cd2faa9a7d22ec32dd6d6ad8ad",
-        "versions": {
-          "aom": "3.13.1",
-          "archive": "3.8.2",
-          "cairo": "1.18.4",
-          "cgif": "0.5.0",
-          "exif": "0.6.25",
-          "expat": "2.7.3",
-          "ffi": "3.5.2",
-          "fontconfig": "2.17.1",
-          "freetype": "2.14.1",
-          "fribidi": "1.0.16",
-          "glib": "2.86.1",
-          "harfbuzz": "12.1.0",
-          "heif": "1.20.2",
-          "highway": "1.3.0",
-          "imagequant": "2.4.1",
-          "lcms": "2.17",
-          "mozjpeg": "0826579",
-          "pango": "1.57.0",
-          "pixman": "0.46.4",
-          "png": "1.6.50",
-          "proxy-libintl": "0.5",
-          "rsvg": "2.61.2",
-          "spng": "0.7.4",
-          "tiff": "4.7.1",
-          "vips": "8.17.3",
-          "webp": "1.6.0",
-          "xml2": "2.15.1",
-          "zlib-ng": "2.2.5"
-        }
-      }
-    },
-    "files": [
-      {
-        "file": "libvips-8.17.3-LICENSE.txt",
-        "sourceUrl": "https://github.com/libvips/build-win64-mxe/releases/download/v8.17.3/vips-dev-w64-web-8.17.3-static.zip",
-        "sourcePath": "vips-dev-8.17/LICENSE",
-        "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
-        "retrieval": "Extracted verbatim from the SHA-256 verified upstream archive.",
-        "role": "Original upstream libvips distribution license, LGPL 2.1."
-      },
-      {
-        "file": "LGPL-3.0.txt",
-        "sourceUrl": "https://www.gnu.org/licenses/lgpl-3.0.txt",
-        "sourcePath": "lgpl-3.0.txt",
-        "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118",
-        "retrieval": "Retrieved verbatim from the Free Software Foundation's GNU license text endpoint.",
-        "role": "Full LGPL version 3 text referenced by the native package declaration."
-      },
-      {
-        "file": "GPL-3.0.txt",
-        "sourceUrl": "https://www.gnu.org/licenses/gpl-3.0.txt",
-        "sourcePath": "gpl-3.0.txt",
-        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
-        "retrieval": "Retrieved verbatim from the Free Software Foundation's GNU license text endpoint.",
-        "role": "Full GPL version 3 text incorporated by LGPL version 3."
-      },
-      {
-        "file": "sharp-win32-x64-0.34.5-README.md",
-        "sourceUrl": "https://registry.npmjs.org/@img/sharp-win32-x64/-/sharp-win32-x64-0.34.5.tgz",
-        "sourcePath": "sharp-win32-x64-0.34.5-README.md",
-        "sha256": "c416cd0af88256407c36a0613f189ac4257221c7206d0324f7ef5563c66f1125",
-        "retrieval": "Copied verbatim from the installed locked npm package; distribution tarball URL identifies its public source.",
-        "role": "Upstream attribution table and licensing statement."
-      }
-    ],
-    "missingEvidence": [
-      "Version-specific complete copyright and license texts for each component listed in the native manifest, including permissive-license attribution notices and any patent notices.",
-      "A complete corresponding-source package, build inputs and any required relinking materials for the shipped native libraries have not been collected or verified by this supplement.",
-      "The generic README table also lists libnsgif, while the verified versions.json does not; the table must not be represented as a fully reconciled bill of materials."
-    ]
-  },
+  "nativeLicenseEvidence": null,
   "supplementalPackageLicenseEvidence": [
     {
       "path": "resources/native-licenses/citeproc-2.4.63-provenance.json",
@@ -1569,39 +980,6 @@
             "source": "https://github.com/Juris-M/citeproc-js/blob/73bc1b44bc7d54d0bfec4e070fd27f5efe024ff9/CPAL",
             "extraction": "Exact Exhibit B, including original whitespace and final line feed.",
             "sha256": "7a02b1cbe1fa971bcf473ed54a7710bcbe02e4778c6c78e5204893a0bf51b45f"
-          }
-        ]
-      }
-    },
-    {
-      "path": "resources/native-licenses/mj-context-menu-0.6.1-provenance.json",
-      "evidence": {
-        "schemaVersion": 1,
-        "package": "mj-context-menu",
-        "packageVersion": "0.6.1",
-        "declaredLicense": "Apache-2.0",
-        "retrievedOn": "2026-09-07",
-        "registryMetadata": "https://registry.npmjs.org/mj-context-menu/0.6.1",
-        "registryGitHead": "8ddd26a41f834cd23b9bb20737dfae5fa9b05eb4",
-        "upstreamRepository": "https://github.com/zorkow/context-menu",
-        "canonicalRepository": "https://github.com/mathjax/context-menu",
-        "releaseTag": "v0.6.1",
-        "releaseTagCommit": "e44c1eaa3fe202af467557c01eee68b86410dcce",
-        "rootLicenseOrNoticePresent": false,
-        "verificationScope": "The installed npm package and recursive Git trees at both the registry gitHead and release-tag commit omit a package-root LICENSE or NOTICE. The copyright material is the exact first comment in ts/context_menu.ts at the registry gitHead. The Apache-2.0 text comes from the official license URL referenced by that comment. A license under doc/jsdoc/scripts/prettify belongs to a different component and is not used as this package's license evidence.",
-        "files": [
-          {
-            "file": "mj-context-menu-0.6.1-Copyright.txt",
-            "source": "https://github.com/zorkow/context-menu/blob/8ddd26a41f834cd23b9bb20737dfae5fa9b05eb4/ts/context_menu.ts",
-            "gitBlob": "83733821d8e23ab5bff94faa071dfad29f70754e",
-            "extraction": "First comment, lines 1-16; unchanged UTF-8/LF text with trailing LF.",
-            "sha256": "251cca251e91daa52b471d2336de272c693a0b4db859a7cc4ca81a4e9d8c57d3"
-          },
-          {
-            "file": "mj-context-menu-0.6.1-Apache-2.0.txt",
-            "source": "https://www.apache.org/licenses/LICENSE-2.0.txt",
-            "extraction": "Complete original Apache License, Version 2.0, January 2004, referenced by the upstream copyright header; unchanged UTF-8/LF text.",
-            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
           }
         ]
       }
